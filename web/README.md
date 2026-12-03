@@ -1,0 +1,70 @@
+# Padel Booking · Web
+
+Web del sistema de reservas. La usan tanto los **jugadores** (consultar turnos, reservar y gestionar sus reservas) como el **club** (panel con estadísticas, agenda, reservas, pistas y jugadores).
+
+## Tecnologías
+
+| Área | Tecnología |
+|---|---|
+| Base | React 19, TypeScript, Vite |
+| Rutas | React Router |
+| Datos del servidor | TanStack Query (caché, reintentos e invalidación tras cada cambio) |
+| Gráficas | Recharts |
+| Iconos | Lucide |
+| Estilos | CSS propio con variables (modo claro y oscuro), sin librerías de componentes |
+| Calidad | Vitest + Testing Library, oxlint |
+
+## Arrancar en local
+
+Necesitas Node 22 o superior y la API funcionando en `http://localhost:8080` (ver [`backend/`](../backend)).
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+La web queda en http://localhost:5173. En desarrollo, Vite redirige las peticiones de `/api` al backend, así que no hace falta configurar nada más.
+
+Para que haya datos que ver, arranca la API con `DEMO_DATA=true` y entra con:
+
+| Rol | Email | Contraseña |
+|---|---|---|
+| Jugador | `jugador@padelbooking.local` | `jugador1234` |
+| Club (admin) | `admin@padelbooking.local` | `admin1234` |
+
+## Scripts
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Comprueba los tipos y genera la versión de producción en `dist/` |
+| `npm test` | Ejecuta los tests |
+| `npm run lint` | Analiza el código con oxlint |
+
+## Estructura
+
+```
+src/
+├── api/         Cliente HTTP, tipos de la API y endpoints
+├── auth/        Sesión (token JWT) y rutas protegidas por rol
+├── components/  Layout, modales, avisos y elementos reutilizables
+├── lib/         Formato de fechas, precios y tema claro/oscuro
+└── pages/       Páginas públicas, del jugador y del panel (admin/)
+```
+
+## Diseño
+
+Tema "pista nocturna": fondo grafito, **verde lima** de pelota de pádel como color principal y **azul pista** como secundario. Títulos en *Syne* y textos en *DM Sans*. Respeta el modo claro u oscuro del sistema y se puede cambiar desde la barra superior.
+
+## Producción
+
+Define la URL pública de la API al compilar:
+
+```bash
+VITE_API_URL=https://tu-api.example.com npm run build
+```
+
+Y añade la URL de la web a `CORS_ALLOWED_ORIGINS` en el backend.

@@ -24,7 +24,7 @@ flowchart LR
 
 ## Arrancar en local
 
-Necesitas **Docker**, **Java 21** y **Node 20+**. Para la app, **Android Studio**.
+Necesitas **Docker**, **Java 21** y **Node 22+**. Para la app, **Android Studio**.
 
 1. Copia la configuración de ejemplo:
 
