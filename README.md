@@ -1,10 +1,32 @@
 # Padel Booking
 
-Sistema completo de reservas para un club de pádel: **API REST**, **panel web** y **app Android**, en un único repositorio.
+[![Backend](https://github.com/derekposadas/padel-booking/actions/workflows/backend.yml/badge.svg)](https://github.com/derekposadas/padel-booking/actions/workflows/backend.yml)
+[![Web](https://github.com/derekposadas/padel-booking/actions/workflows/web.yml/badge.svg)](https://github.com/derekposadas/padel-booking/actions/workflows/web.yml)
+[![Mobile](https://github.com/derekposadas/padel-booking/actions/workflows/mobile.yml/badge.svg)](https://github.com/derekposadas/padel-booking/actions/workflows/mobile.yml)
 
-Los jugadores consultan los turnos libres y reservan pista desde la web o el móvil. El club gestiona pistas, tarifas y reservas, y consulta estadísticas de ocupación e ingresos desde el panel de administración.
+Sistema completo de reservas para un club de pádel: **API REST**, **web** y **app Android**, en un único repositorio.
 
-> Proyecto en desarrollo. Consulta el [diseño del sistema](docs/diseno.md) para ver el modelo de datos, las reglas de negocio y la API.
+Los jugadores consultan los turnos libres y reservan pista desde la web o el móvil. El club gestiona pistas y reservas, y consulta la ocupación y los ingresos desde su panel.
+
+![Panel del club](docs/capturas/web_panel.png)
+
+<p>
+  <img src="docs/capturas/movil_reservar_oscuro.png" width="220" alt="App: reservar pista">
+  <img src="docs/capturas/movil_mis_reservas_oscuro.png" width="220" alt="App: mis reservas">
+  <img src="docs/capturas/movil_reservar_claro.png" width="220" alt="App: modo claro">
+</p>
+
+## Qué hace
+
+| Jugadores (web y app) | Club (panel web) |
+|---|---|
+| Ver los turnos libres de cada pista por día | Estadísticas de ingresos, reservas, ocupación y cancelaciones |
+| Reservar con el precio de cada turno (hora punta incluida) | Agenda del día con todas las pistas |
+| Consultar sus próximos partidos y el historial | Buscar y cancelar cualquier reserva |
+| Cancelar hasta 2 horas antes | Crear, editar y desactivar pistas y tarifas |
+| Registro e inicio de sesión | Listado de jugadores |
+
+Reglas del club: turnos de 90 minutos de 08:00 a 23:00, hora punta desde las 17:00 entre semana y todo el día el fin de semana, reservas con hasta 14 días de antelación y un máximo de 3 reservas activas por jugador. Todo está explicado en el [diseño del sistema](docs/diseno.md).
 
 ## Arquitectura
 
@@ -18,13 +40,15 @@ flowchart LR
 | Carpeta | Qué es | Tecnologías |
 |---|---|---|
 | [`backend/`](backend) | API REST | Java 21, Spring Boot 4, Spring Security + JWT, JPA/Hibernate, Flyway, PostgreSQL, JUnit 5, Mockito, OpenAPI |
-| [`web/`](web) | Web para jugadores y panel del club | React, TypeScript, Vite, React Router, TanStack Query |
-| [`mobile/`](mobile) | App Android para jugadores | Kotlin, Jetpack Compose, MVVM, Retrofit, DataStore |
-| [`docs/`](docs) | Diseño y decisiones técnicas | Mermaid |
+| [`web/`](web) | Web para jugadores y panel del club | React 19, TypeScript, Vite, React Router, TanStack Query, Recharts, Vitest |
+| [`mobile/`](mobile) | App Android para jugadores | Kotlin, Jetpack Compose, MVVM, Retrofit, DataStore, Roborazzi |
+| [`docs/`](docs) | Diseño, decisiones técnicas y capturas | Mermaid |
+
+Cada parte tiene sus tests y su workflow de GitHub Actions. La app Android genera además el APK y capturas de sus pantallas en cada push.
 
 ## Arrancar en local
 
-Necesitas **Docker**, **Java 21** y **Node 22+**. Para la app, **Android Studio**.
+Necesitas **Docker**, **Node 22+** y, para la app, **Android Studio**.
 
 1. Copia la configuración de ejemplo:
 
@@ -32,7 +56,7 @@ Necesitas **Docker**, **Java 21** y **Node 22+**. Para la app, **Android Studio*
    cp .env.example .env
    ```
 
-2. Arranca la base de datos y la API:
+2. Arranca la base de datos y la API (con datos de demostración):
 
    ```bash
    docker compose up -d --build
@@ -40,7 +64,30 @@ Necesitas **Docker**, **Java 21** y **Node 22+**. Para la app, **Android Studio*
 
    La API queda en http://localhost:8080 y su documentación en http://localhost:8080/swagger-ui.html.
 
-Cada carpeta tiene su propio README con las instrucciones para desarrollar esa parte.
+3. Arranca la web:
+
+   ```bash
+   cd web && npm install && npm run dev
+   ```
+
+   Y ábrela en http://localhost:5173.
+
+4. Para la app, abre `mobile/` en Android Studio y ejecútala en un emulador: ya apunta a la API de tu ordenador.
+
+### Cuentas de prueba
+
+| Rol | Email | Contraseña |
+|---|---|---|
+| Jugador | `jugador@padelbooking.local` | `jugador1234` |
+| Club (admin) | `admin@padelbooking.local` | La de `ADMIN_PASSWORD` en tu `.env` (`admin1234` si no la defines) |
+
+Cada carpeta tiene su propio README con más detalles para desarrollar esa parte.
+
+## Capturas de la web
+
+| Portada | Reservar |
+|---|---|
+| ![Portada](docs/capturas/web_portada.png) | ![Reservar](docs/capturas/web_reservar.png) |
 
 ## Autor
 
