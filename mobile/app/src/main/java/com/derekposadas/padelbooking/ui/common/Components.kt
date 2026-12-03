@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -37,7 +38,7 @@ import com.derekposadas.padelbooking.ui.theme.LocalPadelColors
 fun PadelBall(size: Dp = 28.dp, modifier: Modifier = Modifier) {
     val ball = LocalPadelColors.current.accent
     val seam = LocalPadelColors.current.onAccent
-    Canvas(modifier.size(size)) {
+    Canvas(modifier.size(size).clip(CircleShape)) {
         drawCircle(ball)
         val w = this.size.width
         val stroke = Stroke(width = w * 0.07f, cap = StrokeCap.Round)

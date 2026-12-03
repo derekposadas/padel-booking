@@ -2,6 +2,14 @@
 
 App para **jugadores**: ver los turnos libres de cada pista, reservar, consultar sus partidos y cancelarlos. La gestión del club se hace desde la [web](../web).
 
+<p>
+  <img src="../docs/capturas/movil_reservar_oscuro.png" width="240" alt="Reservar pista (modo oscuro)">
+  <img src="../docs/capturas/movil_mis_reservas_oscuro.png" width="240" alt="Mis reservas">
+  <img src="../docs/capturas/movil_reservar_claro.png" width="240" alt="Reservar pista (modo claro)">
+</p>
+
+Las capturas se generan en los tests con Roborazzi (`./gradlew recordRoborazziDebug`), sin emulador.
+
 ## Tecnologías
 
 | Área | Tecnología |
