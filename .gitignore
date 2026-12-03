@@ -1,0 +1,34 @@
+# --- General ---
+.DS_Store
+Thumbs.db
+*.log
+.env
+*.env.local
+
+# --- IDEs ---
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# --- Java / Maven (backend) ---
+backend/target/
+
+# --- Node (web) ---
+web/node_modules/
+web/dist/
+web/coverage/
+
+# --- Android / Gradle (mobile) ---
+mobile/.gradle/
+mobile/.kotlin/
+mobile/build/
+mobile/app/build/
+mobile/local.properties
+mobile/captures/
+mobile/.externalNativeBuild/
+mobile/.cxx/
+*.apk
+*.aab
+*.keystore
+*.jks
