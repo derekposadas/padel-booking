@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pelota de pádel lima sobre fondo grafito (zona segura de 66dp centrada en 108dp) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/lime"
+        android:pathData="M30,54a24,24 0,1 0,48 0a24,24 0,1 0,-48 0z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/graphite"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M36,38c8,6 8,26 0,32M72,38c-8,6 -8,26 0,32" />
+</vector>

@@ -1,0 +1,66 @@
+# Padel Booking · Android
+
+App para **jugadores**: ver los turnos libres de cada pista, reservar, consultar sus partidos y cancelarlos. La gestión del club se hace desde la [web](../web).
+
+<p>
+  <img src="../docs/capturas/movil_reservar_oscuro.png" width="240" alt="Reservar pista (modo oscuro)">
+  <img src="../docs/capturas/movil_mis_reservas_oscuro.png" width="240" alt="Mis reservas">
+  <img src="../docs/capturas/movil_reservar_claro.png" width="240" alt="Reservar pista (modo claro)">
+</p>
+
+Las capturas se generan en los tests con Roborazzi (`./gradlew recordRoborazziDebug`), sin emulador.
+
+## Tecnologías
+
+| Área | Tecnología |
+|---|---|
+| Lenguaje | Kotlin |
+| Interfaz | Jetpack Compose + Material 3 (tema propio "pista nocturna", claro y oscuro) |
+| Arquitectura | MVVM: pantallas Compose → ViewModel con `StateFlow` → repositorio → API |
+| Red | Retrofit + OkHttp + kotlinx.serialization |
+| Sesión | DataStore (el token JWT se guarda en el dispositivo y se añade a cada petición) |
+| Navegación | Navigation Compose con barra inferior |
+| Tests | JUnit + kotlinx-coroutines-test (ViewModels con repositorios falsos, formato y errores) |
+
+## Arrancar en local
+
+1. Arranca la API (ver [`backend/`](../backend)) con `DEMO_DATA=true` para tener datos.
+2. Abre la carpeta `mobile/` con **Android Studio** y ejecuta la app en un emulador.
+
+Por defecto la app llama a `http://10.0.2.2:8080/`, que desde el emulador de Android es el `localhost` de tu ordenador. Para un móvil físico en la misma red, o una API publicada, compila indicando la URL:
+
+```bash
+./gradlew assembleDebug -PapiUrl=http://192.168.1.20:8080/
+```
+
+Si usas HTTP sin cifrar con una IP distinta de `10.0.2.2`, añádela a `app/src/main/res/xml/network_security_config.xml`.
+
+Cuenta de prueba: `jugador@padelbooking.local` / `jugador1234` (la pantalla de inicio de sesión tiene un botón para rellenarla).
+
+## Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `./gradlew testDebugUnitTest` | Tests unitarios |
+| `./gradlew assembleDebug` | Genera el APK en `app/build/outputs/apk/debug/` |
+
+Cada push genera el APK en GitHub Actions; se puede descargar desde la pestaña *Actions* del repositorio.
+
+## Estructura
+
+```
+app/src/main/java/com/derekposadas/padelbooking/
+├── AppContainer.kt   Dependencias (Retrofit, sesión, repositorios)
+├── data/
+│   ├── remote/       Modelos de la API, endpoints y traducción de errores
+│   ├── repository/   Interfaces y su implementación contra la API
+│   └── session/      Token y usuario guardados con DataStore
+├── ui/
+│   ├── auth/         Inicio de sesión y registro
+│   ├── book/         Turnos por día y pista, y confirmación de reserva
+│   ├── bookings/     Próximas reservas, historial y cancelación
+│   ├── account/      Perfil y cierre de sesión
+│   ├── common/       Componentes reutilizables
+│   └── theme/        Colores, tipografía y formas
+└── util/             Formato de fechas y precios en español
+```
