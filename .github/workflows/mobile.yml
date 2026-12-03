@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # El APK se conecta a la API publicada en Render (en local, por defecto, a la del emulador)
+  API_URL: https://padel-booking-api-skaj.onrender.com/
+
 jobs:
   build:
     name: Tests y APK
@@ -36,7 +40,7 @@ jobs:
         run: ./gradlew --no-daemon recordRoborazziDebug
 
       - name: Compilar APK de depuración
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon assembleDebug -PapiUrl="$API_URL"
 
       - uses: actions/upload-artifact@v4
         with:

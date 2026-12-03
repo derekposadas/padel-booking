@@ -33,7 +33,7 @@ Para que haya datos que ver, arranca la API con `DEMO_DATA=true` y entra con:
 | Rol | Email | Contraseña |
 |---|---|---|
 | Jugador | `jugador@padelbooking.local` | `jugador1234` |
-| Club (admin) | `admin@padelbooking.local` | `admin1234` |
+| Club (admin) | `admin@padelbooking.local` | `padel-booking` |
 
 ## Scripts
 
