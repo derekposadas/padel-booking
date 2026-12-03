@@ -35,6 +35,7 @@ import com.derekposadas.padelbooking.ui.auth.RegisterScreen
 import com.derekposadas.padelbooking.ui.book.BookScreen
 import com.derekposadas.padelbooking.ui.bookings.MyBookingsScreen
 import com.derekposadas.padelbooking.ui.common.LoadingBox
+import com.derekposadas.padelbooking.ui.theme.LocalPadelColors
 
 object Routes {
     const val BOOK = "reservar"
@@ -80,8 +81,9 @@ fun PadelAppUi(sessionStore: SessionStore, authRepository: AuthRepository) {
                             icon = { Icon(tab.icon, contentDescription = null) },
                             label = { Text(tab.label) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                indicatorColor = MaterialTheme.colorScheme.primary,
+                                selectedIconColor = LocalPadelColors.current.onAccent,
+                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                indicatorColor = LocalPadelColors.current.accent,
                             ),
                         )
                     }

@@ -53,8 +53,10 @@ private val DarkColors = darkColorScheme(
 )
 
 private val LightColors = lightColorScheme(
-    primary = LimeLight,
-    onPrimary = Color(0xFF15181D),
+    // En claro, el lima no se lee como texto: los botones y textos usan un verde oliva
+    // y el lima se reserva para rellenos (PadelExtraColors.accent)
+    primary = LimeText,
+    onPrimary = Color.White,
     primaryContainer = Color(0x29A0C800),
     onPrimaryContainer = LimeText,
     secondary = CourtBlueLight,
@@ -79,9 +81,15 @@ private val LightColors = lightColorScheme(
 
 /** Colores propios que Material no tiene: el texto en lima legible en ambos modos. */
 @Immutable
-data class PadelExtraColors(val accentText: Color)
+data class PadelExtraColors(
+    /** Lima como relleno: día elegido, avatar, logo, pestaña activa. */
+    val accent: Color,
+    val onAccent: Color,
+    /** Lima como texto, legible sobre el fondo de cada modo. */
+    val accentText: Color,
+)
 
-val LocalPadelColors = staticCompositionLocalOf { PadelExtraColors(accentText = Lime) }
+val LocalPadelColors = staticCompositionLocalOf { PadelExtraColors(Lime, Graphite, Lime) }
 
 private val base = Typography()
 
@@ -103,7 +111,11 @@ private val PadelShapes = Shapes(
 
 @Composable
 fun PadelTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val extra = PadelExtraColors(accentText = if (darkTheme) Lime else LimeText)
+    val extra = if (darkTheme) {
+        PadelExtraColors(accent = Lime, onAccent = Graphite, accentText = Lime)
+    } else {
+        PadelExtraColors(accent = LimeLight, onAccent = Color(0xFF15181D), accentText = LimeText)
+    }
     androidx.compose.runtime.CompositionLocalProvider(LocalPadelColors provides extra) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
@@ -113,3 +125,10 @@ fun PadelTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable 
         )
     }
 }
+
+/** Colores de tarjeta con el texto principal explícito (Material lo deduciría como gris). */
+@Composable
+fun padelCardColors() = androidx.compose.material3.CardDefaults.cardColors(
+    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    contentColor = MaterialTheme.colorScheme.onSurface,
+)

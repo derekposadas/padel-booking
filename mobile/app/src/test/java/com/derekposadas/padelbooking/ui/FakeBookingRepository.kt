@@ -28,12 +28,16 @@ class FakeBookingRepository : BookingRepository {
 
     override suspend fun availability(date: String): Result<DayAvailability> {
         requestedDates += date
-        val slots = listOf(
-            SlotDto("08:00", "09:30", 24.0, peak = false, booked = false, available = true),
-            SlotDto("18:30", "20:00", 32.0, peak = true, booked = true, available = false),
-        )
+        // Un día completo: el segundo turno está ocupado y desde las 17:00 es hora punta
+        fun slots(court: CourtDto) = listOf("08:00", "09:30", "11:00", "12:30", "14:00", "15:30", "17:00", "18:30", "20:00", "21:30")
+            .mapIndexed { i, start ->
+                val peak = i >= 6
+                val booked = i == 1 || i == 7
+                val end = java.time.LocalTime.parse(start).plusMinutes(90).toString()
+                SlotDto(start, end, if (peak) court.peakPrice else court.price, peak, booked, available = !booked)
+            }
         return Result.success(
-            DayAvailability(date, true, listOf(CourtAvailability(indoor, slots), CourtAvailability(outdoor, slots))),
+            DayAvailability(date, true, listOf(CourtAvailability(indoor, slots(indoor)), CourtAvailability(outdoor, slots(outdoor)))),
         )
     }
 

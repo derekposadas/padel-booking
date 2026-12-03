@@ -35,8 +35,8 @@ import com.derekposadas.padelbooking.ui.theme.LocalPadelColors
 /** Pelota de pádel: el logo de la app. */
 @Composable
 fun PadelBall(size: Dp = 28.dp, modifier: Modifier = Modifier) {
-    val ball = MaterialTheme.colorScheme.primary
-    val seam = MaterialTheme.colorScheme.onPrimary
+    val ball = LocalPadelColors.current.accent
+    val seam = LocalPadelColors.current.onAccent
     Canvas(modifier.size(size)) {
         drawCircle(ball)
         val w = this.size.width
@@ -64,7 +64,7 @@ fun ScreenHeader(eyebrow: String, title: String, modifier: Modifier = Modifier, 
             color = LocalPadelColors.current.accentText,
         )
         Spacer(Modifier.height(4.dp))
-        Text(title, style = MaterialTheme.typography.headlineMedium)
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
         if (subtitle != null) {
             Spacer(Modifier.height(4.dp))
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -90,10 +90,10 @@ fun Avatar(initials: String, modifier: Modifier = Modifier, size: Dp = 56.dp) {
     Box(
         modifier
             .size(size)
-            .background(MaterialTheme.colorScheme.primary, CircleShape),
+            .background(LocalPadelColors.current.accent, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(initials, color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleMedium)
+        Text(initials, color = LocalPadelColors.current.onAccent, style = MaterialTheme.typography.titleMedium)
     }
 }
 

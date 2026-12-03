@@ -34,6 +34,7 @@ import com.derekposadas.padelbooking.ui.common.Avatar
 import com.derekposadas.padelbooking.ui.common.Logo
 import com.derekposadas.padelbooking.ui.common.MessageBox
 import com.derekposadas.padelbooking.ui.common.ScreenHeader
+import com.derekposadas.padelbooking.ui.theme.padelCardColors
 import com.derekposadas.padelbooking.util.Format
 import kotlinx.coroutines.launch
 
@@ -65,7 +66,7 @@ fun AccountScreen(
             OutlinedButton(onClick = onRegister, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Crear cuenta") }
         } else {
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                colors = padelCardColors(),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Row(Modifier.padding(16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

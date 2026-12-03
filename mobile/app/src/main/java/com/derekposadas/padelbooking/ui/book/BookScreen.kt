@@ -57,6 +57,7 @@ import com.derekposadas.padelbooking.ui.common.MessageBox
 import com.derekposadas.padelbooking.ui.common.Pill
 import com.derekposadas.padelbooking.ui.common.ScreenHeader
 import com.derekposadas.padelbooking.ui.theme.LocalPadelColors
+import com.derekposadas.padelbooking.ui.theme.padelCardColors
 import com.derekposadas.padelbooking.util.Format
 import java.time.LocalDate
 
@@ -167,6 +168,7 @@ fun BookScreen(
 @Composable
 private fun DateStrip(dates: List<LocalDate>, selected: LocalDate, onSelect: (LocalDate) -> Unit) {
     val listState = rememberLazyListState()
+    val padel = LocalPadelColors.current
     LazyRow(
         state = listState,
         contentPadding = PaddingValues(horizontal = 20.dp),
@@ -179,22 +181,22 @@ private fun DateStrip(dates: List<LocalDate>, selected: LocalDate, onSelect: (Lo
                 Modifier
                     .width(58.dp)
                     .clip(MaterialTheme.shapes.medium)
-                    .background(if (isSelected) colors.primary else colors.surfaceContainer)
+                    .background(if (isSelected) padel.accent else colors.surfaceContainer)
                     .border(
                         1.dp,
-                        if (isSelected) colors.primary else colors.outlineVariant,
+                        if (isSelected) padel.accent else colors.outlineVariant,
                         MaterialTheme.shapes.medium,
                     )
                     .clickable { onSelect(date) }
                     .padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                val textColor = if (isSelected) colors.onPrimary else colors.onSurfaceVariant
+                val textColor = if (isSelected) padel.onAccent else colors.onSurfaceVariant
                 Text(Format.shortWeekday(date), style = MaterialTheme.typography.labelMedium, color = textColor)
                 Text(
                     date.dayOfMonth.toString(),
                     style = MaterialTheme.typography.titleLarge,
-                    color = if (isSelected) colors.onPrimary else colors.onSurface,
+                    color = if (isSelected) padel.onAccent else colors.onSurface,
                 )
             }
         }
@@ -206,7 +208,7 @@ private fun DateStrip(dates: List<LocalDate>, selected: LocalDate, onSelect: (Lo
 private fun CourtCard(item: CourtAvailability, onSlot: (SlotDto) -> Unit) {
     val court = item.court
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = padelCardColors(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(16.dp)) {

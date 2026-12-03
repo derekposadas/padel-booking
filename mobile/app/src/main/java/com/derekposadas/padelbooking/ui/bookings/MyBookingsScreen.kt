@@ -46,6 +46,7 @@ import com.derekposadas.padelbooking.ui.common.MessageBox
 import com.derekposadas.padelbooking.ui.common.Pill
 import com.derekposadas.padelbooking.ui.common.ScreenHeader
 import com.derekposadas.padelbooking.ui.theme.LocalPadelColors
+import com.derekposadas.padelbooking.ui.theme.padelCardColors
 import com.derekposadas.padelbooking.util.Format
 import java.time.LocalDate
 
@@ -166,7 +167,7 @@ private fun BookingsContent(snackbar: SnackbarHostState, onBook: () -> Unit, vie
 private fun BookingCard(booking: BookingDto, onCancel: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Card(
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
+        colors = padelCardColors(),
         border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
