@@ -6,7 +6,7 @@
 
 Sistema completo de reservas para un club de pádel: **API REST**, **web** y **app Android**, en un único repositorio.
 
-**Demo web:** [padelbooking-liart.vercel.app](https://padelbooking-liart.vercel.app) · **App Android:** [descargar APK](https://github.com/derekposadas/padel-booking/releases/latest/download/padel-booking.apk)
+**Demo web:** [padelbooking-liart.vercel.app](https://padelbooking-liart.vercel.app) · **App Android:** [probar en el navegador](https://appetize.io/app/b_yjpfupxwa5bk3am6lrzqsr6chu) o [descargar APK](https://github.com/derekposadas/padel-booking/releases/latest/download/padel-booking.apk)
 
 Cuentas de prueba: jugador `jugador@padelbooking.local` / `jugador1234` y club `admin@padelbooking.local` / `padel-booking`. La primera carga puede tardar un minuto mientras la API se despierta.
 

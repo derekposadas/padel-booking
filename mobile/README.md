@@ -22,6 +22,10 @@ Las capturas se generan en los tests con Roborazzi (`./gradlew recordRoborazziDe
 | Navegación | Navigation Compose con barra inferior |
 | Tests | JUnit + kotlinx-coroutines-test (ViewModels con repositorios falsos, formato y errores) |
 
+## Probarla sin instalar nada
+
+Se puede usar desde el navegador en [Appetize](https://appetize.io/app/b_yjpfupxwa5bk3am6lrzqsr6chu), sin móvil Android ni emulador.
+
 ## Instalar en el móvil
 
 Descarga el [APK de la última versión](https://github.com/derekposadas/padel-booking/releases/latest/download/padel-booking.apk) desde el móvil y ábrelo (Android 8.0 o superior). Ya viene conectado a la API publicada.
