@@ -26,7 +26,7 @@ Las capturas se generan en los tests con Roborazzi (`./gradlew recordRoborazziDe
 
 Descarga el [APK de la última versión](https://github.com/derekposadas/padel-booking/releases/latest/download/padel-booking.apk) desde el móvil y ábrelo (Android 8.0 o superior). Ya viene conectado a la API publicada.
 
-Para publicar una versión nueva basta con subir una etiqueta: el workflow `Release Android` compila el APK y crea la Release.
+Para publicar una versión nueva, sube una etiqueta o lanza a mano el workflow **Release Android** desde la pestaña *Actions* (*Run workflow*, indicando la versión). Compila el APK y crea la Release.
 
 ```bash
 git tag v1.0.1 && git push origin v1.0.1
