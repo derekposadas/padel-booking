@@ -40,7 +40,7 @@ DEMO_DATA=true ./mvnw spring-boot:run
 
 | Rol | Email | Contraseña |
 |---|---|---|
-| Administrador | `admin@padelbooking.local` | `admin1234` |
+| Administrador | `admin@padelbooking.local` | `padel-booking` |
 | Jugador (solo con `DEMO_DATA=true`) | `jugador@padelbooking.local` | `jugador1234` |
 
 Cambia estas contraseñas con las variables de entorno de [`.env.example`](../.env.example) antes de desplegar.

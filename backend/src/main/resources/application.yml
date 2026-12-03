@@ -39,7 +39,7 @@ padel:
     cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   admin:
     email: ${ADMIN_EMAIL:admin@padelbooking.local}
-    password: ${ADMIN_PASSWORD:admin1234}
+    password: ${ADMIN_PASSWORD:padel-booking}
     full-name: Administrador del club
   club:
     name: Padel Booking Club

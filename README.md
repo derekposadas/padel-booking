@@ -6,7 +6,9 @@
 
 Sistema completo de reservas para un club de pádel: **API REST**, **web** y **app Android**, en un único repositorio.
 
-**Demo:** [padelbooking-liart.vercel.app](https://padelbooking-liart.vercel.app). Entra con `jugador@padelbooking.local` / `jugador1234`. La primera carga puede tardar un minuto mientras la API se despierta.
+**Demo web:** [padelbooking-liart.vercel.app](https://padelbooking-liart.vercel.app) · **App Android:** [descargar APK](https://github.com/derekposadas/padel-booking/releases/latest/download/padel-booking.apk)
+
+Cuentas de prueba: jugador `jugador@padelbooking.local` / `jugador1234` y club `admin@padelbooking.local` / `padel-booking`. La primera carga puede tardar un minuto mientras la API se despierta.
 
 Los jugadores consultan los turnos libres y reservan pista desde la web o el móvil. El club gestiona pistas y reservas, y consulta la ocupación y los ingresos desde su panel.
 
@@ -81,7 +83,7 @@ Necesitas **Docker**, **Node 22+** y, para la app, **Android Studio**.
 | Rol | Email | Contraseña |
 |---|---|---|
 | Jugador | `jugador@padelbooking.local` | `jugador1234` |
-| Club (admin) | `admin@padelbooking.local` | La de `ADMIN_PASSWORD` en tu `.env` (`admin1234` si no la defines) |
+| Club (admin) | `admin@padelbooking.local` | `padel-booking` |
 
 Cada carpeta tiene su propio README con más detalles para desarrollar esa parte.
 

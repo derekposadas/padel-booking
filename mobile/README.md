@@ -22,6 +22,16 @@ Las capturas se generan en los tests con Roborazzi (`./gradlew recordRoborazziDe
 | Navegación | Navigation Compose con barra inferior |
 | Tests | JUnit + kotlinx-coroutines-test (ViewModels con repositorios falsos, formato y errores) |
 
+## Instalar en el móvil
+
+Descarga el [APK de la última versión](https://github.com/derekposadas/padel-booking/releases/latest/download/padel-booking.apk) desde el móvil y ábrelo (Android 8.0 o superior). Ya viene conectado a la API publicada.
+
+Para publicar una versión nueva basta con subir una etiqueta: el workflow `Release Android` compila el APK y crea la Release.
+
+```bash
+git tag v1.0.1 && git push origin v1.0.1
+```
+
 ## Arrancar en local
 
 1. Arranca la API (ver [`backend/`](../backend)) con `DEMO_DATA=true` para tener datos.

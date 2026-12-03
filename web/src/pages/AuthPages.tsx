@@ -64,7 +64,7 @@ export function LoginPage() {
       <div className="demo-hint">
         <strong>Cuentas de demostración</strong>
         <span>Jugador: jugador@padelbooking.local · jugador1234</span>
-        <span>Club: admin@padelbooking.local · admin1234</span>
+        <span>Club: admin@padelbooking.local · padel-booking</span>
       </div>
     </AuthCard>
   )
