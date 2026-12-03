@@ -55,3 +55,6 @@ jobs:
         with:
           name: test-reports
           path: mobile/app/build/reports/tests/
+
+      - name: TEMP volcar capturas
+        run: for f in app/screenshots/*.png; do echo "==BEGIN $(basename $f)"; base64 -w0 "$f"; echo; echo "==END"; done
