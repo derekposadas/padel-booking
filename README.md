@@ -83,11 +83,19 @@ Necesitas **Docker**, **Node 22+** y, para la app, **Android Studio**.
 
 Cada carpeta tiene su propio README con más detalles para desarrollar esa parte.
 
+## Despliegue
+
+La base de datos va en Neon, la API en Render y la web en Vercel, todo con planes gratuitos. Los pasos están en [docs/despliegue.md](docs/despliegue.md).
+
 ## Capturas de la web
 
 | Portada | Reservar |
 |---|---|
 | ![Portada](docs/capturas/web_portada.png) | ![Reservar](docs/capturas/web_reservar.png) |
+
+## Licencia
+
+[MIT](LICENSE)
 
 ## Autor
 

@@ -1,0 +1,27 @@
+# Blueprint de Render para la API (https://render.com/docs/blueprint-spec).
+# Las variables con "sync: false" se piden al crear el servicio. La base de datos está en Neon.
+services:
+  - type: web
+    name: padel-booking-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_DATA
+        value: "true"
