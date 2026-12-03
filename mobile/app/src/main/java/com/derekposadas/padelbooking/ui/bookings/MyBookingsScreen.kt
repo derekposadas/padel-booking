@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.derekposadas.padelbooking.data.remote.BookingDto
@@ -54,6 +55,7 @@ fun MyBookingsScreen(
     snackbar: SnackbarHostState,
     onLogin: () -> Unit,
     onBook: () -> Unit,
+    factory: ViewModelProvider.Factory = PadelViewModelFactory,
 ) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
@@ -75,7 +77,7 @@ fun MyBookingsScreen(
             BookingsContent(
                 snackbar = snackbar,
                 onBook = onBook,
-                viewModel = viewModel(key = "bookings-$userId", factory = PadelViewModelFactory),
+                viewModel = viewModel(key = "bookings-$userId", factory = factory),
             )
         }
     }
