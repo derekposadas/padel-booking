@@ -6,6 +6,8 @@
 
 Sistema completo de reservas para un club de pádel: **API REST**, **web** y **app Android**, en un único repositorio.
 
+**Demo:** [padelbooking-liart.vercel.app](https://padelbooking-liart.vercel.app). Entra con `jugador@padelbooking.local` / `jugador1234`. La primera carga puede tardar un minuto mientras la API se despierta.
+
 Los jugadores consultan los turnos libres y reservan pista desde la web o el móvil. El club gestiona pistas y reservas, y consulta la ocupación y los ingresos desde su panel.
 
 ![Panel del club](docs/capturas/web_panel.png)
