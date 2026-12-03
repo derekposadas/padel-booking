@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: padel-booking-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/padel_booking}
+    username: ${DB_USERNAME:padel}
+    password: ${DB_PASSWORD:padel}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    # {vendor} permite tener migraciones específicas de cada base de datos (p. ej. índices parciales de PostgreSQL)
+    locations: classpath:db/migration/common,classpath:db/migration/{vendor}
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+padel:
+  security:
+    jwt-secret: ${JWT_SECRET:dev-secret-change-me-dev-secret-change-me-0123456789}
+    jwt-expiration-minutes: ${JWT_EXPIRATION_MINUTES:1440}
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  admin:
+    email: ${ADMIN_EMAIL:admin@padelbooking.local}
+    password: ${ADMIN_PASSWORD:admin1234}
+    full-name: Administrador del club
+  club:
+    name: Padel Booking Club
+    zone: Europe/Madrid
+    opening-time: "08:00"
+    closing-time: "23:00"
+    slot-minutes: 90
+    peak-start: "17:00"
+  booking:
+    max-days-ahead: 14
+    max-active-per-user: 3
+    cancel-min-hours: 2
+  demo:
+    # Si está activo, crea jugadores y reservas de ejemplo para que el panel tenga datos
+    enabled: ${DEMO_DATA:false}
