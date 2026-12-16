@@ -10,9 +10,13 @@ const cache = new Map<string, string>()
 
 const keyOf = (spec: ModelSpec) => [spec.model, spec.color, spec.accent, spec.variant, spec.brand, spec.name].join('|')
 
-/** Devuelve una imagen (data URL) de cada modelo. Si no hay WebGL, devuelve un mapa vacío. */
-export function renderThumbnails(specs: ModelSpec[]): Map<string, string> {
-  const pending = specs.filter((s) => !cache.has(keyOf(s)))
+/**
+ * Devuelve una imagen (data URL, fondo transparente) de cada modelo. Si no hay WebGL, devuelve un
+ * mapa vacío. También la usa `scripts/render-product-images.mjs` para sacar las fotos de la app.
+ */
+export function renderThumbnails(specs: ModelSpec[], size = SIZE): Map<string, string> {
+  const cacheKey = (spec: ModelSpec) => `${size}|${keyOf(spec)}`
+  const pending = specs.filter((s) => !cache.has(cacheKey(s)))
   if (pending.length > 0) {
     let renderer: THREE.WebGLRenderer
     try {
@@ -20,7 +24,7 @@ export function renderThumbnails(specs: ModelSpec[]): Map<string, string> {
     } catch {
       return new Map()
     }
-    renderer.setSize(SIZE, SIZE)
+    renderer.setSize(size, size)
     renderer.setPixelRatio(1)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
 
@@ -41,7 +45,7 @@ export function renderThumbnails(specs: ModelSpec[]): Map<string, string> {
       model.rotation.y = -0.5
       scene.add(model)
       renderer.render(scene, camera)
-      cache.set(keyOf(spec), renderer.domElement.toDataURL('image/png'))
+      cache.set(cacheKey(spec), renderer.domElement.toDataURL('image/png'))
       scene.remove(model)
       disposeModel(model)
     }
@@ -52,7 +56,7 @@ export function renderThumbnails(specs: ModelSpec[]): Map<string, string> {
     renderer.dispose()
     renderer.forceContextLoss()
   }
-  return new Map(specs.map((s) => [keyOf(s), cache.get(keyOf(s))!]))
+  return new Map(specs.map((s) => [keyOf(s), cache.get(cacheKey(s))!]))
 }
 
 export { keyOf as thumbnailKey }

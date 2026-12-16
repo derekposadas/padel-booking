@@ -1,6 +1,7 @@
 package com.derekposadas.padelbooking.ui.shop
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -12,6 +13,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import com.derekposadas.padelbooking.data.remote.ProductDto
 import kotlin.math.min
 
@@ -26,12 +29,31 @@ internal fun parseHex(hex: String?, fallback: Color = Color(0xFF9AA3AD)): Color 
 }
 
 /**
- * Dibujo del producto (la web lo enseña en 3D; en la app, una ilustración con la misma forma y
- * los mismos colores): la pala con su forma real (redonda, lágrima o diamante), el bote de
- * pelotas, el paletero, los overgrips o las muñequeras.
+ * Foto del producto: la misma imagen que dibuja la web con su modelo 3D (ver
+ * web/scripts/render-product-images.mjs). Si un producto nuevo aún no tiene foto, se dibuja con
+ * su forma y sus colores para que la tienda nunca quede vacía.
  */
 @Composable
 fun ProductArt(product: ProductDto, modifier: Modifier = Modifier) {
+    val photo = productImages[productSlug(product.name)]
+    if (photo != null) {
+        Image(
+            painter = painterResource(photo),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = modifier,
+        )
+    } else {
+        ProductDrawing(product, modifier)
+    }
+}
+
+/**
+ * Dibujo de respaldo: la pala con su forma real (redonda, lágrima o diamante), el bote de pelotas,
+ * el paletero, los overgrips o las muñequeras, con los colores del producto.
+ */
+@Composable
+private fun ProductDrawing(product: ProductDto, modifier: Modifier = Modifier) {
     val color = parseHex(product.color)
     val accent = parseHex(product.accent, Lime)
     Canvas(modifier) {

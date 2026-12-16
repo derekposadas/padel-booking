@@ -11,6 +11,8 @@ App para **jugadores**: ver los turnos libres de cada pista, reservar, consultar
 
 Las capturas se generan en los tests con Roborazzi (`./gradlew recordRoborazziDebug`), sin emulador.
 
+Las fotos de los productos de la tienda (`res/drawable-nodpi/product_*.webp`) salen de los mismos modelos 3D de la web, así que se ven igual en los dos sitios. Se regeneran con `node scripts/render-product-images.mjs` desde `web/` (necesita Playwright con Chromium).
+
 ## Tecnologías
 
 | Área | Tecnología |
