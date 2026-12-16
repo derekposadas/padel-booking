@@ -8,6 +8,8 @@ import type {
   Court,
   CourtRequest,
   DayAvailability,
+  Order,
+  Product,
   RegisterRequest,
   Stats,
   User,
@@ -36,6 +38,12 @@ export const api = {
     request<Booking>('POST', '/bookings', { courtId, date, startTime }),
   myBookings: (scope: 'upcoming' | 'past') => request<Booking[]>('GET', `/bookings/me${query({ scope })}`),
   cancelBooking: (id: number) => request<Booking>('POST', `/bookings/${id}/cancel`),
+
+  shop: {
+    products: () => request<Product[]>('GET', '/shop/products'),
+    buy: (items: { productId: number; quantity: number }[]) => request<Order>('POST', '/shop/orders', { items }),
+    myOrders: () => request<Order[]>('GET', '/shop/orders/me'),
+  },
 
   admin: {
     courts: () => request<Court[]>('GET', '/admin/courts'),

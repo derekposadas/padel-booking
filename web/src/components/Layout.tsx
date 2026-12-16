@@ -32,6 +32,7 @@ export function Layout() {
 
           <nav className={`navbar-links ${menuOpen ? 'open' : ''}`} aria-label="Principal">
             <NavLink to="/reservar">Reservar</NavLink>
+            <NavLink to="/tienda">Tienda</NavLink>
             {user && <NavLink to="/mis-reservas">Mis reservas</NavLink>}
             {user?.role === 'ADMIN' && (
               <NavLink to="/admin" className="nav-admin">

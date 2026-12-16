@@ -8,6 +8,7 @@ import { BookPage } from './pages/BookPage'
 import { HomePage } from './pages/HomePage'
 import { MyBookingsPage } from './pages/MyBookingsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ShopPage } from './pages/ShopPage'
 
 // El panel del club (y su librería de gráficas) se descarga solo cuando entra un administrador
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })))
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="login" element={<LoginPage />} />
           <Route path="registro" element={<RegisterPage />} />
           <Route path="reservar" element={<BookPage />} />
+          <Route path="tienda" element={<ShopPage />} />
           <Route
             path="mis-reservas"
             element={

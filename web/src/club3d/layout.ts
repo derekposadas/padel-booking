@@ -5,8 +5,9 @@
 //   ┌───────────────────────────────────────────────┐
 //   │  [Pista 1]  [Pista 2]  [Pista 3]  [Pista 4]   │  zona de pistas (filas de hasta 4)
 //   │ ───────────── pasillo ─────────────────────── │
-//   │  vestuarios   recepción  ▒▒  cafetería        │  zona social
+//   │  vestuarios   recepción  ▒▒  cafetería tienda │  zona social
 //   └──────────────────────[entrada]────────────────┘
+//                  plaza y aparcamiento (se ven al ocultar las paredes)
 //
 // Ejes: X a lo ancho de la nave, Z de fondo (−) a entrada (+) e Y hacia arriba.
 
@@ -53,7 +54,36 @@ export interface ClubLayout {
   changing: Box
   reception: { x: number; z: number }
   cafe: Box
+  shop: Box
   entrance: { x: number; width: number }
+  /** Plaza de acceso y aparcamiento delante de la entrada (fuera de la nave). */
+  parking: Box
+}
+
+/** Zonas de la nave que se pueden pulsar en la maqueta. */
+export type ZoneId = 'cafe' | 'reception' | 'changing' | 'shop'
+
+export const ZONES: { id: ZoneId; name: string }[] = [
+  { id: 'reception', name: 'Recepción' },
+  { id: 'changing', name: 'Vestuarios' },
+  { id: 'cafe', name: 'Cafetería' },
+  { id: 'shop', name: 'Tienda' },
+]
+
+/** Caja que ocupa cada zona (para pulsarla y para encuadrarla con la cámara). */
+export function zoneBox(layout: ClubLayout, zone: ZoneId): Box {
+  switch (zone) {
+    case 'cafe':
+      return layout.cafe
+    case 'shop':
+      return layout.shop
+    case 'changing':
+      return layout.changing
+    case 'reception': {
+      const { x, z } = layout.reception
+      return { minX: x - 2.2, maxX: x + 2.2, minZ: z - 3, maxZ: z + 3 }
+    }
+  }
 }
 
 function rowsOf<T>(items: T[], size: number): T[][] {
@@ -98,7 +128,11 @@ export function layoutClub(courts: { id: number }[]): ClubLayout {
   const courtArea: Box = { minX: hall.minX, maxX: hall.maxX, minZ: hall.minZ, maxZ: social.minZ }
   const changing: Box = { minX: hall.minX + 1, maxX: hall.minX + 13, minZ: hall.maxZ - 8, maxZ: hall.maxZ - 0.3 }
   const reception = { x: -ENTRANCE_WIDTH / 2 - 4.5, z: hall.maxZ - 5 }
-  const cafe: Box = { minX: ENTRANCE_WIDTH / 2 + 3, maxX: hall.maxX - 0.3, minZ: social.minZ + 1, maxZ: hall.maxZ - 0.3 }
+  // A la derecha de la entrada, la cafetería y, junto a ella, la tienda de palas y accesorios
+  const servicesMinX = ENTRANCE_WIDTH / 2 + 3
+  const split = servicesMinX + (hall.maxX - 0.3 - servicesMinX) * 0.55
+  const cafe: Box = { minX: servicesMinX, maxX: split - 0.25, minZ: social.minZ + 1, maxZ: hall.maxZ - 0.3 }
+  const shop: Box = { minX: split + 0.25, maxX: hall.maxX - 0.3, minZ: social.minZ + 1, maxZ: hall.maxZ - 0.3 }
 
   return {
     courts: spots,
@@ -108,7 +142,9 @@ export function layoutClub(courts: { id: number }[]): ClubLayout {
     changing,
     reception,
     cafe,
+    shop,
     entrance: { x: 0, width: ENTRANCE_WIDTH },
+    parking: { minX: hall.minX, maxX: hall.maxX, minZ: hall.maxZ + 1, maxZ: hall.maxZ + 18 },
   }
 }
 

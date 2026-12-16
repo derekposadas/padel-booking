@@ -14,10 +14,12 @@ vi.mock('../club3d/Club3D', () => ({
   Club3D: ({
     courts,
     onSelect,
+    onSelectZone,
     showWalls,
   }: {
     courts: { id: number; name: string }[]
     onSelect: (id: number) => void
+    onSelectZone: (zone: string) => void
     showWalls: boolean
   }) => (
     <div data-testid="club-3d" data-walls={String(showWalls)}>
@@ -26,6 +28,12 @@ vi.mock('../club3d/Club3D', () => ({
           3D {c.name}
         </button>
       ))}
+      <button type="button" onClick={() => onSelectZone('cafe')}>
+        3D cafetería
+      </button>
+      <button type="button" onClick={() => onSelectZone('shop')}>
+        3D tienda
+      </button>
     </div>
   ),
 }))
@@ -62,11 +70,21 @@ const availability: DayAvailability = {
   ],
 }
 
+const products = [
+  { id: 1, name: 'Pala Control Pro', category: 'PALA', description: 'Redonda', price: 119.9, stock: 12, model: 'PADDLE', color: '#2463c2', variant: 'ROUND' },
+]
+
 function mockApi() {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
-      const body = url.includes('/api/club') ? club : url.includes('/api/availability') ? availability : null
+      const body = url.includes('/api/club')
+        ? club
+        : url.includes('/api/availability')
+          ? availability
+          : url.includes('/api/shop/products')
+            ? products
+            : null
       return new Response(JSON.stringify(body), { status: body ? 200 : 404 })
     }),
   )
@@ -132,6 +150,30 @@ describe('BookPage', () => {
     expect(screen.getByTestId('club-3d')).toHaveAttribute('data-walls', 'false')
     expect(screen.getByRole('button', { name: 'Mostrar paredes' })).toHaveAttribute('aria-pressed', 'false')
     expect(localStorage.getItem('padel.club.walls')).toBe('hidden')
+  })
+
+  it('al pulsar una zona del club enseña su ficha en vez de las horas', async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: '3D Pista 1' }))
+    await userEvent.click(screen.getByRole('button', { name: '3D cafetería' }))
+
+    const cafe = screen.getByRole('region', { name: 'Cafetería' })
+    expect(within(cafe).getByText(/Abierta de 08:00 a 23:00/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Pista 1' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Cafetería/, pressed: true })).toBeInTheDocument()
+  })
+
+  it('al pulsar la tienda en la maqueta se abre la tienda para comprar', async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: '3D tienda' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Tienda del club' })
+    expect(await within(dialog).findByRole('heading', { name: 'Pala Control Pro' })).toBeInTheDocument()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // Al cerrarla queda la ficha de la tienda, con el botón para volver a entrar
+    expect(screen.getByRole('button', { name: /Entrar en la tienda/ })).toBeInTheDocument()
   })
 
   it('pide iniciar sesión al elegir un turno sin estar registrado', async () => {

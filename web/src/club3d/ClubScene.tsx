@@ -10,8 +10,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { type CourtInfo, Courts } from './Courts'
 import { Hall } from './Hall'
-import { cameraBounds, center, clampToBounds, type ClubLayout, type CourtSpot, layoutClub } from './layout'
+import { Exterior } from './Exterior'
+import { cameraBounds, center, clampToBounds, type ClubLayout, layoutClub, ZONES, type ZoneId, zoneBox } from './layout'
+import { Shop3D } from './Shop3D'
 import { Social } from './Social'
+import { Zones } from './Zones'
 
 export interface SceneCourt {
   id: number
@@ -26,21 +29,55 @@ export interface ClubSceneProps {
   onSelect: (id: number) => void
   /** Cambia de valor cada vez que hay que volver a la vista general. */
   overviewKey: number
-  /** Muestra los cerramientos de la nave, la cafetería y los vestuarios. */
+  /** Muestra los cerramientos de la nave, la cafetería, la tienda y los vestuarios. */
   showWalls: boolean
+  /** Zona de la nave elegida (cafetería, recepción, vestuarios o tienda). */
+  selectedZone: ZoneId | null
+  onSelectZone: (zone: ZoneId) => void
 }
 
-/** Altura (m) a la que flota la etiqueta de cada pista. */
+/** Altura (m) a la que flota la etiqueta de cada pista y la de cada zona. */
 const LABEL_HEIGHT = 5.4
+const ZONE_LABEL_HEIGHT = 3.9
 
-export default function ClubScene({ courts, selectedId, onSelect, overviewKey, showWalls }: ClubSceneProps) {
+/** Punto de la escena con una etiqueta HTML encima (pista o zona). */
+interface Marker {
+  key: string
+  x: number
+  y: number
+  z: number
+}
+
+export default function ClubScene({
+  courts,
+  selectedId,
+  onSelect,
+  overviewKey,
+  showWalls,
+  selectedZone,
+  onSelectZone,
+}: ClubSceneProps) {
   const layout = useMemo(() => layoutClub(courts), [courts])
   const byId = useMemo(() => new Map(courts.map((c) => [c.id, c])), [courts])
   const courtInfo = useMemo<CourtInfo[]>(
     () => layout.courts.map((spot) => ({ ...spot, name: byId.get(spot.id)!.name, freeSlots: byId.get(spot.id)!.freeSlots })),
     [layout, byId],
   )
-  const labels = useRef(new Map<number, HTMLButtonElement>())
+  const labels = useRef(new Map<string, HTMLButtonElement>())
+  const markers = useMemo<Marker[]>(
+    () => [
+      ...layout.courts.map((c) => ({ key: `court-${c.id}`, x: c.x, y: LABEL_HEIGHT, z: c.z })),
+      ...ZONES.map(({ id }) => {
+        const c = center(zoneBox(layout, id))
+        return { key: `zone-${id}`, x: c.x, y: ZONE_LABEL_HEIGHT, z: c.z }
+      }),
+    ],
+    [layout],
+  )
+  const labelRef = (key: string) => (el: HTMLButtonElement | null) => {
+    if (el) labels.current.set(key, el)
+    else labels.current.delete(key)
+  }
   const initial = overviewView(layout, 1.5)
 
   return (
@@ -63,10 +100,13 @@ export default function ClubScene({ courts, selectedId, onSelect, overviewKey, s
         <Lights layout={layout} />
         <Hall layout={layout} showWalls={showWalls} />
         <Social layout={layout} showWalls={showWalls} />
+        <Shop3D box={layout.shop} showWalls={showWalls} />
+        {!showWalls && <Exterior layout={layout} />}
         <Courts courts={courtInfo} selectedId={selectedId} onSelect={onSelect} />
+        <Zones layout={layout} selected={selectedZone} onSelect={onSelectZone} />
         <ShadowBaker deps={[layout, showWalls]} />
-        <CameraRig layout={layout} selectedId={selectedId} overviewKey={overviewKey} />
-        <LabelTracker spots={layout.courts} labels={labels} />
+        <CameraRig layout={layout} selectedId={selectedId} selectedZone={selectedZone} overviewKey={overviewKey} />
+        <LabelTracker markers={markers} labels={labels} />
       </Canvas>
 
       {/* Etiquetas flotantes: botones normales que siguen a cada pista en pantalla */}
@@ -77,10 +117,7 @@ export default function ClubScene({ courts, selectedId, onSelect, overviewKey, s
           return (
             <button
               key={spot.id}
-              ref={(el) => {
-                if (el) labels.current.set(spot.id, el)
-                else labels.current.delete(spot.id)
-              }}
+              ref={labelRef(`court-${spot.id}`)}
               type="button"
               tabIndex={-1}
               aria-hidden="true"
@@ -92,6 +129,19 @@ export default function ClubScene({ courts, selectedId, onSelect, overviewKey, s
             </button>
           )
         })}
+        {ZONES.map((zone) => (
+          <button
+            key={zone.id}
+            ref={labelRef(`zone-${zone.id}`)}
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            className={`club-label club-label-zone ${zone.id === selectedZone ? 'is-selected' : ''}`}
+            onClick={() => onSelectZone(zone.id)}
+          >
+            <strong>{zone.name}</strong>
+          </button>
+        ))}
       </div>
     </>
   )
@@ -150,7 +200,7 @@ function Lights({ layout }: { layout: ClubLayout }) {
       {layout.courts.map((spot) => (
         <pointLight key={spot.id} position={[spot.x, 7, spot.z]} intensity={180} distance={24} decay={2} color="#fff4e0" />
       ))}
-      {[layout.changing, layout.cafe].map((b, i) => {
+      {[layout.changing, layout.cafe, layout.shop].map((b, i) => {
         const bc = center(b)
         return <pointLight key={i} position={[bc.x, 6, bc.z]} intensity={150} distance={22} decay={2} color="#ffe8c8" />
       })}
@@ -171,17 +221,24 @@ function ShadowBaker({ deps }: { deps: unknown[] }) {
 }
 
 /** Coloca cada etiqueta sobre su pista en cada fotograma. */
-function LabelTracker({ spots, labels }: { spots: CourtSpot[]; labels: RefObject<Map<number, HTMLButtonElement>> }) {
+function LabelTracker({ markers, labels }: { markers: Marker[]; labels: RefObject<Map<string, HTMLButtonElement>> }) {
   const point = useMemo(() => new THREE.Vector3(), [])
   const toCourt = useMemo(() => new THREE.Vector3(), [])
   const forward = useMemo(() => new THREE.Vector3(), [])
   useFrame(({ camera, size }) => {
     camera.getWorldDirection(forward)
+    // Primero las etiquetas más cercanas: si dos se pisan, la de más lejos se aparta hacia
+    // arriba (que es donde está su pista, más al fondo)
+    const ordered = [...markers].sort(
+      (a, b) =>
+        camera.position.distanceToSquared(toCourt.set(a.x, a.y, a.z)) -
+        camera.position.distanceToSquared(toCourt.set(b.x, b.y, b.z)),
+    )
     const placed: { x: number; y: number }[] = []
-    for (const spot of spots) {
-      const el = labels.current.get(spot.id)
+    for (const marker of ordered) {
+      const el = labels.current.get(marker.key)
       if (!el) continue
-      point.set(spot.x, LABEL_HEIGHT, spot.z)
+      point.set(marker.x, marker.y, marker.z)
       // Desde dentro de la nave una pista puede quedar detrás de la cámara
       const inFront = toCourt.subVectors(point, camera.position).dot(forward) > 0.5
       point.project(camera)
@@ -193,9 +250,8 @@ function LabelTracker({ spots, labels }: { spots: CourtSpot[]; labels: RefObject
       const margin = Math.min(64, size.width / 6)
       const x = THREE.MathUtils.clamp(((point.x + 1) / 2) * size.width, margin, size.width - margin)
       let y = ((1 - point.y) / 2) * size.height
-      // Si choca con otra etiqueta (pantallas estrechas), baja un poco
       while (placed.some((p) => Math.abs(p.x - x) < el.offsetWidth + 6 && Math.abs(p.y - y) < el.offsetHeight + 4)) {
-        y += el.offsetHeight + 6
+        y -= el.offsetHeight + 6
       }
       placed.push({ x, y })
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`
@@ -232,8 +288,34 @@ function courtView(layout: ClubLayout, x: number, z: number, aspect: number): Vi
   return { target, position: clampToBounds(position, cameraBounds(layout)) }
 }
 
+/**
+ * Vista de una zona: desde el pasillo (o desde la entrada, en la recepción), un poco elevada para
+ * ver por encima de los tabiques, que no tienen techo.
+ */
+function zoneView(layout: ClubLayout, zone: ZoneId, aspect: number): View {
+  const box = zoneBox(layout, zone)
+  const c = center(box)
+  const target = new THREE.Vector3(c.x, 0.8, c.z)
+  const back = aspect < 1 ? 2.5 : 0
+  const position =
+    zone === 'reception'
+      ? new THREE.Vector3(c.x + 7, 4.2, c.z - 6 - back)
+      : new THREE.Vector3(c.x, zone === 'changing' ? 7.5 : 5.8, layout.social.minZ - 2.5 - back)
+  return { target, position: clampToBounds(position, cameraBounds(layout)) }
+}
+
 /** Mueve la cámara con suavidad y la mantiene siempre dentro de la nave. */
-function CameraRig({ layout, selectedId, overviewKey }: { layout: ClubLayout; selectedId: number | null; overviewKey: number }) {
+function CameraRig({
+  layout,
+  selectedId,
+  selectedZone,
+  overviewKey,
+}: {
+  layout: ClubLayout
+  selectedId: number | null
+  selectedZone: ZoneId | null
+  overviewKey: number
+}) {
   const goal = useRef<View | null>(null)
   const controls = useRef<OrbitControls | null>(null)
   const get = useThree((state) => state.get)
@@ -281,9 +363,13 @@ function CameraRig({ layout, selectedId, overviewKey }: { layout: ClubLayout; se
 
   useEffect(() => {
     const spot = layout.courts.find((c) => c.id === selectedId)
-    goal.current = spot ? courtView(layout, spot.x, spot.z, aspect) : overviewView(layout, aspect)
+    goal.current = spot
+      ? courtView(layout, spot.x, spot.z, aspect)
+      : selectedZone
+        ? zoneView(layout, selectedZone, aspect)
+        : overviewView(layout, aspect)
     get().invalidate()
-  }, [layout, selectedId, overviewKey, aspect, get])
+  }, [layout, selectedId, selectedZone, overviewKey, aspect, get])
 
   useFrame(({ camera, invalidate }, delta) => {
     const ctl = controls.current

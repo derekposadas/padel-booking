@@ -1,19 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BrickWall, Flame, MapPin, Maximize2, Move3d, Sun, Warehouse } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { BrickWall, Coffee, ConciergeBell, Flame, MapPin, Maximize2, Move3d, Shirt, ShoppingBag, Sun, Warehouse } from 'lucide-react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/api'
 import type { Court, Slot } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { Club3D, type SceneCourt } from '../club3d/Club3D'
+import { ZONES, type ZoneId } from '../club3d/layout'
 import { DateStrip } from '../components/DateStrip'
 import { ErrorState, Spinner } from '../components/Feedback'
 import { Modal } from '../components/Modal'
 import { useToast } from '../components/Toast'
 import { formatLongDate, formatMoney } from '../lib/format'
+import { ShopView } from '../shop/ShopView'
 
 // Las reservas se hacen desde la maqueta 3D del club: se elige una pista (en la maqueta o en la
-// lista accesible de al lado), aparecen sus horas y se reserva la que esté libre.
+// lista accesible de al lado), aparecen sus horas y se reserva la que esté libre. También se
+// pueden visitar las zonas del club; la tienda abre una ventana para comprar.
 
 export function BookPage() {
   const club = useQuery({ queryKey: ['club'], queryFn: api.club })
@@ -27,6 +30,8 @@ export function BookPage() {
 function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: number }) {
   const [date, setDate] = useState(today)
   const [courtId, setCourtId] = useState<number | null>(null)
+  const [zone, setZone] = useState<ZoneId | null>(null)
+  const [shopOpen, setShopOpen] = useState(false)
   const [overviewKey, setOverviewKey] = useState(0)
   const [showWalls, setShowWalls] = useState(readWallsPreference)
   const [selected, setSelected] = useState<{ court: Court; slot: Slot } | null>(null)
@@ -48,7 +53,17 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
 
   const showOverview = () => {
     setCourtId(null)
+    setZone(null)
     setOverviewKey((k) => k + 1)
+  }
+  const selectCourt = (id: number) => {
+    setZone(null)
+    setCourtId(id)
+  }
+  const selectZone = (id: ZoneId) => {
+    setCourtId(null)
+    setZone(id)
+    if (id === 'shop') setShopOpen(true)
   }
 
   return (
@@ -73,13 +88,15 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
             <Club3D
               courts={sceneCourts}
               selectedId={courtId}
-              onSelect={setCourtId}
+              onSelect={selectCourt}
               overviewKey={overviewKey}
               showWalls={showWalls}
+              selectedZone={zone}
+              onSelectZone={selectZone}
             />
           )}
           <div className="club-toolbar">
-            {courtId !== null && (
+            {(courtId !== null || zone !== null) && (
               <button type="button" className="btn btn-ghost btn-sm" onClick={showOverview}>
                 <Maximize2 size={14} /> Ver todo el club
               </button>
@@ -109,18 +126,31 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
                 type="button"
                 className={`court-chip ${c.id === courtId ? 'active' : ''} ${c.freeSlots === 0 ? 'is-full' : ''}`}
                 aria-pressed={c.id === courtId}
-                onClick={() => setCourtId(c.id)}
+                onClick={() => selectCourt(c.id)}
               >
-                <span className="court-chip-name">
-                  {c.indoor ? <Warehouse size={14} /> : <Sun size={14} />}
-                  {c.name}
-                </span>
+                <span className="court-chip-name">{c.name}</span>
                 <span className="court-chip-meta">{c.freeSlots === 0 ? 'Completa' : `${c.freeSlots} libres`}</span>
               </button>
             ))}
           </div>
 
-          {current ? (
+          <div className="zone-picker" role="group" aria-label="Zonas del club">
+            {ZONES.map((z) => (
+              <button
+                key={z.id}
+                type="button"
+                className={`zone-chip ${z.id === zone ? 'active' : ''}`}
+                aria-pressed={z.id === zone}
+                onClick={() => selectZone(z.id)}
+              >
+                {ZONE_ICONS[z.id]} {z.name}
+              </button>
+            ))}
+          </div>
+
+          {zone ? (
+            <ZoneInfo zone={zone} onOpenShop={() => setShopOpen(true)} />
+          ) : current ? (
             <CourtSlots
               court={current.court}
               slots={current.slots}
@@ -131,17 +161,81 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
               <div className="club-empty">
                 <MapPin size={22} />
                 <p className="state-title">Elige una pista</p>
-                <p className="muted">Tócala en el club o en la lista para ver sus horas libres y reservar.</p>
+                <p className="muted">
+                  Tócala en el club o en la lista para ver sus horas libres y reservar. También puedes visitar la
+                  cafetería, los vestuarios, la recepción o la tienda.
+                </p>
               </div>
             )
           )}
         </aside>
       </div>
 
+      {shopOpen && (
+        <Modal title="Tienda del club" onClose={() => setShopOpen(false)} wide>
+          <ShopView />
+        </Modal>
+      )}
+
       {selected && (
         <ConfirmBookingModal date={date} court={selected.court} slot={selected.slot} onClose={() => setSelected(null)} />
       )}
     </div>
+  )
+}
+
+const ZONE_ICONS: Record<ZoneId, ReactNode> = {
+  reception: <ConciergeBell size={15} />,
+  changing: <Shirt size={15} />,
+  cafe: <Coffee size={15} />,
+  shop: <ShoppingBag size={15} />,
+}
+
+const ZONE_INFO: Record<ZoneId, { title: string; text: string; details: string[] }> = {
+  reception: {
+    title: 'Recepción',
+    text: 'Nada más entrar, a la izquierda. Aquí te atendemos para cualquier cosa del club.',
+    details: ['Pago de reservas y de pedidos de la tienda', 'Alquiler de palas y pelotas', 'Objetos perdidos'],
+  },
+  changing: {
+    title: 'Vestuarios',
+    text: 'Vestuario de hombres y de mujeres, con duchas, bancos y taquillas.',
+    details: ['Duchas con agua caliente', 'Taquillas gratuitas (trae tu candado)', 'Abiertos todo el horario del club'],
+  },
+  cafe: {
+    title: 'Cafetería',
+    text: 'Con cristalera hacia las pistas, para ver los partidos mientras tomas algo.',
+    details: ['Desayunos, bocadillos y bebidas', 'Abierta de 08:00 a 23:00', 'Mesas con vistas a las pistas'],
+  },
+  shop: {
+    title: 'Tienda',
+    text: 'Palas, pelotas, paleteros y accesorios. Gira cada producto en 3D antes de comprarlo.',
+    details: ['Compra con tu cuenta y recoge en recepción', 'Palas de control, polivalentes y de potencia'],
+  },
+}
+
+/** Ficha de una zona del club, con su vista en la maqueta. */
+function ZoneInfo({ zone, onOpenShop }: { zone: ZoneId; onOpenShop: () => void }) {
+  const info = ZONE_INFO[zone]
+  return (
+    <section className="court-detail zone-detail" aria-label={info.title}>
+      <header className="court-row-head">
+        <h2>
+          {ZONE_ICONS[zone]} {info.title}
+        </h2>
+      </header>
+      <p className="muted court-description">{info.text}</p>
+      <ul className="zone-details">
+        {info.details.map((d) => (
+          <li key={d}>{d}</li>
+        ))}
+      </ul>
+      {zone === 'shop' && (
+        <button type="button" className="btn btn-primary" onClick={onOpenShop}>
+          <ShoppingBag size={16} /> Entrar en la tienda
+        </button>
+      )}
+    </section>
   )
 }
 

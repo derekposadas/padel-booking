@@ -2,24 +2,13 @@
 // (o la escena falla), deja un aviso; la lista de pistas de al lado sigue sirviendo para reservar.
 import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { Spinner } from '../components/Feedback'
+import { hasWebGL } from '../lib/webgl'
 import type { ClubSceneProps } from './ClubScene'
 
 export type { SceneCourt } from './ClubScene'
 
 const ClubScene = lazy(() => import('./ClubScene'))
 
-let webgl: boolean | undefined
-function hasWebGL(): boolean {
-  if (webgl === undefined) {
-    try {
-      const canvas = document.createElement('canvas')
-      webgl = Boolean(window.WebGLRenderingContext && (canvas.getContext('webgl2') ?? canvas.getContext('webgl')))
-    } catch {
-      webgl = false
-    }
-  }
-  return webgl
-}
 
 function NoScene() {
   return (
