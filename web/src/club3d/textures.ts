@@ -142,3 +142,61 @@ export function signTexture(text: string, options: { bg: string; fg: string; wid
     return texture
   })
 }
+
+/** Pictograma de vestuario: figura de hombre (azul) o de mujer (rosa) sobre placa blanca. */
+export function restroomTexture(kind: 'men' | 'women') {
+  return cached(`restroom-${kind}`, () => {
+    const S = 512
+    const { el, ctx } = canvas(S, S)
+    ctx.fillStyle = '#ffffff'
+    ctx.beginPath()
+    ctx.roundRect(8, 8, S - 16, S - 16, 60)
+    ctx.fill()
+    ctx.strokeStyle = '#d9dde3'
+    ctx.lineWidth = 10
+    ctx.stroke()
+    const color = kind === 'men' ? '#1f6fe0' : '#e0479a'
+    ctx.fillStyle = color
+    const cx = S / 2
+    // Cabeza
+    ctx.beginPath()
+    ctx.arc(cx, 118, 46, 0, Math.PI * 2)
+    ctx.fill()
+    if (kind === 'men') {
+      // Tronco con brazos y dos piernas
+      ctx.beginPath()
+      ctx.roundRect(cx - 78, 180, 156, 150, 34)
+      ctx.fill()
+      ctx.fillRect(cx - 62, 300, 52, 150)
+      ctx.fillRect(cx + 10, 300, 52, 150)
+    } else {
+      // Vestido en trapecio con brazos, y piernas
+      ctx.beginPath()
+      ctx.moveTo(cx - 52, 180)
+      ctx.lineTo(cx + 52, 180)
+      ctx.lineTo(cx + 104, 360)
+      ctx.lineTo(cx - 104, 360)
+      ctx.closePath()
+      ctx.fill()
+      ctx.beginPath()
+      ctx.roundRect(cx - 62, 172, 124, 60, 28)
+      ctx.fill()
+      ctx.fillRect(cx - 50, 350, 38, 100)
+      ctx.fillRect(cx + 12, 350, 38, 100)
+    }
+    return toTexture(el)
+  })
+}
+
+/** Azulejo blanco de 15 × 15 cm con junta gris (para las duchas). */
+export function tileTexture() {
+  return cached('tile', () => {
+    const { el, ctx } = canvas(128, 128)
+    ctx.fillStyle = '#f3f5f7'
+    ctx.fillRect(0, 0, 128, 128)
+    ctx.strokeStyle = '#c5ccd4'
+    ctx.lineWidth = 4
+    ctx.strokeRect(0, 0, 128, 128)
+    return toTexture(el)
+  })
+}

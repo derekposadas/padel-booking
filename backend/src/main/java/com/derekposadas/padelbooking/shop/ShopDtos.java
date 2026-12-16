@@ -16,13 +16,14 @@ public final class ShopDtos {
     private ShopDtos() {
     }
 
-    public record ProductResponse(Long id, String name, ProductCategory category, String description,
-                                  BigDecimal price, int stock, ProductModel model, String color, String variant) {
+    public record ProductResponse(Long id, String name, String brand, ProductCategory category, String description,
+                                  BigDecimal price, int stock, ProductModel model, String color, String accent,
+                                  String variant) {
 
         public static ProductResponse from(Product product) {
-            return new ProductResponse(product.getId(), product.getName(), product.getCategory(),
+            return new ProductResponse(product.getId(), product.getName(), product.getBrand(), product.getCategory(),
                     product.getDescription(), product.getPrice(), product.getStock(), product.getModel(),
-                    product.getColor(), product.getVariant());
+                    product.getColor(), product.getAccent(), product.getVariant());
         }
     }
 

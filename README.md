@@ -10,7 +10,7 @@ Sistema completo de reservas para un club de pádel: **API REST**, **web** y **a
 
 Cuentas de prueba: jugador `jugador@padelbooking.local` / `jugador1234` y club `admin@padelbooking.local` / `padel-booking`. La primera carga puede tardar un minuto mientras la API se despierta.
 
-Los jugadores consultan los turnos libres y reservan pista desde la web o el móvil. En la web, la reserva se hace sobre una **maqueta 3D del club**: una nave industrial con ocho pistas cubiertas, la entrada, la recepción, los vestuarios, la cafetería y una **tienda de palas y accesorios**. Se pulsa una pista, aparecen sus horas libres y se reserva; se pulsa la tienda y se compra, girando cada producto en 3D. El club gestiona pistas y reservas, y consulta la ocupación y los ingresos desde su panel.
+Los jugadores consultan los turnos libres y reservan pista desde la web o el móvil. En la web, la reserva se hace sobre una **maqueta 3D del club**: una nave industrial con ocho pistas cubiertas, la entrada, la recepción, los vestuarios, la cafetería y una **tienda de palas y accesorios**. Se pulsa una pista, aparecen sus horas libres y se reserva; se pulsa la tienda y se compra palas reales (Bullpadel, Adidas, Nox, Head, Babolat) y accesorios, girando cada producto en 3D. La maqueta se puede ampliar a toda la ventana. El club gestiona pistas y reservas, y consulta la ocupación y los ingresos desde su panel.
 
 ![Panel del club](docs/capturas/web_panel.png)
 
@@ -18,6 +18,7 @@ Los jugadores consultan los turnos libres y reservan pista desde la web o el mó
   <img src="docs/capturas/movil_reservar_oscuro.png" width="220" alt="App: reservar pista">
   <img src="docs/capturas/movil_mis_reservas_oscuro.png" width="220" alt="App: mis reservas">
   <img src="docs/capturas/movil_reservar_claro.png" width="220" alt="App: modo claro">
+  <img src="docs/capturas/movil_tienda_oscuro.png" width="220" alt="App: tienda">
 </p>
 
 ## Qué hace
@@ -29,7 +30,7 @@ Los jugadores consultan los turnos libres y reservan pista desde la web o el mó
 | Consultar sus próximos partidos y el historial | Buscar y cancelar cualquier reserva |
 | Cancelar hasta 2 horas antes | Crear, editar y desactivar pistas y tarifas |
 | Registro e inicio de sesión | Listado de jugadores |
-| Comprar palas y accesorios en la tienda (web) | |
+| Comprar palas y accesorios en la tienda (web, y en la app con la sesión iniciada) | |
 
 Reglas del club: turnos de 90 minutos de 08:00 a 23:00, hora punta desde las 17:00 entre semana y todo el día el fin de semana, reservas con hasta 14 días de antelación y un máximo de 3 reservas activas por jugador. Todo está explicado en el [diseño del sistema](docs/diseno.md).
 

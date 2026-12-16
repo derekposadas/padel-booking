@@ -9,6 +9,7 @@ import com.derekposadas.padelbooking.PadelApp
 import com.derekposadas.padelbooking.ui.auth.AuthViewModel
 import com.derekposadas.padelbooking.ui.book.BookViewModel
 import com.derekposadas.padelbooking.ui.bookings.MyBookingsViewModel
+import com.derekposadas.padelbooking.ui.shop.ShopViewModel
 
 private fun CreationExtras.container(): AppContainer =
     (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as PadelApp).container
@@ -18,4 +19,5 @@ val PadelViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
     initializer { AuthViewModel(container().authRepository) }
     initializer { BookViewModel(container().bookingRepository) }
     initializer { MyBookingsViewModel(container().bookingRepository) }
+    initializer { ShopViewModel(container().shopRepository) }
 }

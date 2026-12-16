@@ -97,3 +97,40 @@ data class ProblemDetail(
     val detail: String? = null,
     val errors: Map<String, String> = emptyMap(),
 )
+
+// --- Tienda ---
+
+@Serializable
+data class ProductDto(
+    val id: Long,
+    val name: String,
+    val brand: String? = null,
+    val category: String,
+    val description: String? = null,
+    val price: Double,
+    val stock: Int,
+    /** Modelo con el que se dibuja: PADDLE, BALLS, BAG, GRIP o WRISTBAND. */
+    val model: String,
+    val color: String,
+    val accent: String? = null,
+    /** Forma de la pala: ROUND, TEARDROP o DIAMOND. */
+    val variant: String? = null,
+)
+
+@Serializable
+data class OrderLineRequest(val productId: Long, val quantity: Int)
+
+@Serializable
+data class CreateOrderRequest(val items: List<OrderLineRequest>)
+
+@Serializable
+data class OrderLineDto(
+    val productId: Long,
+    val productName: String,
+    val quantity: Int,
+    val unitPrice: Double,
+    val subtotal: Double,
+)
+
+@Serializable
+data class OrderDto(val id: Long, val total: Double, val createdAt: String, val items: List<OrderLineDto>)

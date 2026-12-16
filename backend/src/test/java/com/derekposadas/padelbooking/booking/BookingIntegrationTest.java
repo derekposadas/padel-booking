@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Flujo completo de reservas. "Ahora" es el miércoles 10/06/2026 a las 10:00
- * (ver TestClockConfig). La Pista 1 cuesta 24 € y 32 € en hora punta (desde las 17:00).
+ * (ver TestClockConfig). La Pista 1 cuesta 7 € y 10 € en hora punta (desde las 17:00).
  */
 class BookingIntegrationTest extends IntegrationTest {
 
@@ -44,10 +44,10 @@ class BookingIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.courts[0].slots[1].available").value(false))
                 .andExpect(jsonPath("$.courts[0].slots[2].start").value("11:00"))
                 .andExpect(jsonPath("$.courts[0].slots[2].available").value(true))
-                .andExpect(jsonPath("$.courts[0].slots[2].price").value(24.00))
+                .andExpect(jsonPath("$.courts[0].slots[2].price").value(7.00))
                 .andExpect(jsonPath("$.courts[0].slots[7].start").value("18:30"))
                 .andExpect(jsonPath("$.courts[0].slots[7].peak").value(true))
-                .andExpect(jsonPath("$.courts[0].slots[7].price").value(32.00));
+                .andExpect(jsonPath("$.courts[0].slots[7].price").value(10.00));
     }
 
     @Test
@@ -57,7 +57,7 @@ class BookingIntegrationTest extends IntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.endTime").value("20:00"))
-                .andExpect(jsonPath("$.price").value(32.00))
+                .andExpect(jsonPath("$.price").value(10.00))
                 .andExpect(jsonPath("$.cancellable").value(true));
 
         getWithToken("/api/availability?date=" + TOMORROW, null)

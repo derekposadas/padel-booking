@@ -1,14 +1,17 @@
 # Padel Booking · Android
 
-App para **jugadores**: ver los turnos libres de cada pista, reservar, consultar sus partidos y cancelarlos. La gestión del club se hace desde la [web](../web).
+App para **jugadores**: ver los turnos libres de cada pista, reservar, consultar sus partidos y cancelarlos, y comprar en la **tienda del club** (la pestaña «Tienda» solo aparece con la sesión iniciada; el pedido se paga y se recoge en recepción). La gestión del club se hace desde la [web](../web).
 
 <p>
   <img src="../docs/capturas/movil_reservar_oscuro.png" width="240" alt="Reservar pista (modo oscuro)">
   <img src="../docs/capturas/movil_mis_reservas_oscuro.png" width="240" alt="Mis reservas">
   <img src="../docs/capturas/movil_reservar_claro.png" width="240" alt="Reservar pista (modo claro)">
+  <img src="../docs/capturas/movil_tienda_oscuro.png" width="240" alt="Tienda del club">
 </p>
 
 Las capturas se generan en los tests con Roborazzi (`./gradlew recordRoborazziDebug`), sin emulador.
+
+Las fotos de los productos de la tienda (`res/drawable-nodpi/product_*.webp`) salen de los mismos modelos 3D de la web, así que se ven igual en los dos sitios. Se regeneran con `node scripts/render-product-images.mjs` desde `web/` (necesita Playwright con Chromium).
 
 ## Tecnologías
 
@@ -73,6 +76,7 @@ app/src/main/java/com/derekposadas/padelbooking/
 │   ├── auth/         Inicio de sesión y registro
 │   ├── book/         Turnos por día y pista, y confirmación de reserva
 │   ├── bookings/     Próximas reservas, historial y cancelación
+│   ├── shop/         Tienda: catálogo con dibujo de cada producto, carrito y compra
 │   ├── account/      Perfil y cierre de sesión
 │   ├── common/       Componentes reutilizables
 │   └── theme/        Colores, tipografía y formas

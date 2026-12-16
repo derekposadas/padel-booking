@@ -138,5 +138,6 @@ export const materials = {
   tyre: () => cached('tyre', () => new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.9 })),
   bark: () => cached('bark', () => new THREE.MeshStandardMaterial({ color: '#5a4632', roughness: 1 })),
   leaves: () => cached('leaves', () => new THREE.MeshStandardMaterial({ color: '#3b6b3f', roughness: 0.9, flatShading: true })),
+  chrome: () => cached('chrome', () => new THREE.MeshStandardMaterial({ color: '#e6e9ed', roughness: 0.12, metalness: 1 })),
   rubber: () => cached('rubber', () => new THREE.MeshStandardMaterial({ color: '#2c333d', roughness: 0.95 })),
 }

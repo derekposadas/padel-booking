@@ -127,12 +127,15 @@ export type ProductModel = 'PADDLE' | 'BALLS' | 'BAG' | 'GRIP' | 'WRISTBAND'
 export interface Product {
   id: number
   name: string
+  brand: string | null
   category: ProductCategory
   description: string | null
   price: number
   stock: number
   model: ProductModel
   color: string
+  /** Color secundario del diseño (puede faltar en productos antiguos). */
+  accent: string | null
   variant: string | null
 }
 

@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { buildProductModel, disposeModel, type ModelSpec } from './productModels'
+import { disposeModel, framedProductModel, type ModelSpec } from './productModels'
 
 export default function ProductViewer({ spec, label }: { spec: ModelSpec; label: string }) {
   return (
@@ -52,7 +52,7 @@ function Studio() {
 }
 
 function ProductObject({ spec }: { spec: ModelSpec }) {
-  const object = useMemo(() => buildProductModel(spec), [spec])
+  const object = useMemo(() => framedProductModel(spec), [spec])
   const invalidate = useThree((state) => state.invalidate)
   useEffect(() => {
     invalidate()
