@@ -1183,12 +1183,25 @@ textarea {
   display: block;
 }
 
-.club-overview {
+.club-toolbar {
   position: absolute;
   top: 12px;
   left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.club-toolbar .btn {
+  pointer-events: auto;
   background: var(--surface);
   box-shadow: var(--shadow);
+}
+
+.club-toolbar .btn[aria-pressed='false'] {
+  border-color: var(--accent);
 }
 
 .club-hint {

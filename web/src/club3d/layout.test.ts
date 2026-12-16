@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { type Box, COURT, layoutClub } from './layout'
+import { type Box, cameraBounds, clampToBounds, COURT, EAVE, layoutClub } from './layout'
 
-const club = [1, 2, 3, 4].map((id) => ({ id, indoor: true }))
+const club = [1, 2, 3, 4].map((id) => ({ id }))
 
 function courtBox(spot: { x: number; z: number }): Box {
   return {
@@ -19,8 +19,7 @@ describe('layoutClub', () => {
   it('mete las cuatro pistas, la cafetería, la recepción y los vestuarios en la misma nave', () => {
     const layout = layoutClub(club)
 
-    expect(layout.outdoor).toBeNull()
-    for (const spot of layout.courts) expect(inside(courtBox(spot), layout.hall)).toBe(true)
+    for (const spot of layout.courts) expect(inside(courtBox(spot), layout.courtArea)).toBe(true)
     expect(inside(layout.cafe, layout.hall)).toBe(true)
     expect(inside(layout.changing, layout.hall)).toBe(true)
     expect(layout.reception.z).toBeLessThan(layout.hall.maxZ)
@@ -52,8 +51,7 @@ describe('layoutClub', () => {
   })
 
   it('si el club añade más de cuatro pistas, abre otra fila hacia el fondo de la nave', () => {
-    const six = [...club, { id: 5, indoor: true }, { id: 6, indoor: true }]
-    const layout = layoutClub(six)
+    const layout = layoutClub([...club, { id: 5 }, { id: 6 }])
     const small = layoutClub(club).hall
 
     expect(new Set(layout.courts.map((s) => s.z)).size).toBe(2)
@@ -61,15 +59,32 @@ describe('layoutClub', () => {
     for (const spot of layout.courts) expect(inside(courtBox(spot), layout.hall)).toBe(true)
   })
 
-  it('una pista marcada como exterior queda fuera de la nave', () => {
-    const layout = layoutClub([...club, { id: 9, indoor: false }])
-    const outside = layout.courts.find((s) => s.id === 9)!
-    expect(courtBox(outside).minX).toBeGreaterThan(layout.hall.maxX)
-  })
-
   it('funciona con un club vacío', () => {
     const empty = layoutClub([])
     expect(empty.courts).toEqual([])
     expect(empty.hall.maxX).toBeGreaterThan(empty.hall.minX)
+  })
+})
+
+describe('límites de la cámara', () => {
+  const layout = layoutClub(club)
+  const bounds = cameraBounds(layout)
+
+  it('quedan dentro de la nave y por debajo de las vigas', () => {
+    expect(bounds.min.x).toBeGreaterThan(layout.hall.minX)
+    expect(bounds.max.x).toBeLessThan(layout.hall.maxX)
+    expect(bounds.min.z).toBeGreaterThan(layout.hall.minZ)
+    expect(bounds.max.z).toBeLessThan(layout.hall.maxZ)
+    expect(bounds.max.y).toBeLessThan(EAVE)
+    expect(bounds.min.y).toBeGreaterThan(1)
+  })
+
+  it('devuelven dentro de la nave una cámara que intenta salir', () => {
+    const outside = { x: 500, y: 80, z: -300 }
+    clampToBounds(outside, bounds)
+    expect(outside).toEqual({ x: bounds.max.x, y: bounds.max.y, z: bounds.min.z })
+
+    const underground = clampToBounds({ x: 0, y: -4, z: 0 }, bounds)
+    expect(underground.y).toBe(bounds.min.y)
   })
 })

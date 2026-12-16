@@ -1,12 +1,17 @@
-// Escena 3D del club. Se carga bajo demanda (React.lazy) para que three.js solo se
-// descargue en la página de reservas.
+// Escena 3D del club, vista desde dentro de la nave. Se carga bajo demanda (React.lazy) para que
+// three.js solo se descargue en la página de reservas.
+//
+// Rendimiento: solo se dibuja un fotograma cuando algo cambia (frameloop "demand"), las sombras se
+// calculan una vez (la nave no se mueve) y las piezas repetidas van en instancias.
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { type RefObject, useEffect, useMemo, useRef } from 'react'
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { ClubGrounds } from './ClubGrounds'
-import { center, type ClubLayout, type CourtSpot, layoutClub } from './layout'
-import { PadelCourt } from './PadelCourt'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { type CourtInfo, Courts } from './Courts'
+import { Hall } from './Hall'
+import { cameraBounds, center, clampToBounds, type ClubLayout, type CourtSpot, layoutClub } from './layout'
+import { Social } from './Social'
 
 export interface SceneCourt {
   id: number
@@ -21,47 +26,45 @@ export interface ClubSceneProps {
   onSelect: (id: number) => void
   /** Cambia de valor cada vez que hay que volver a la vista general. */
   overviewKey: number
+  /** Muestra los cerramientos de la nave, la cafetería y los vestuarios. */
+  showWalls: boolean
 }
 
 /** Altura (m) a la que flota la etiqueta de cada pista. */
-const LABEL_HEIGHT = 6.2
+const LABEL_HEIGHT = 5.4
 
-export default function ClubScene({ courts, selectedId, onSelect, overviewKey }: ClubSceneProps) {
+export default function ClubScene({ courts, selectedId, onSelect, overviewKey, showWalls }: ClubSceneProps) {
   const layout = useMemo(() => layoutClub(courts), [courts])
   const byId = useMemo(() => new Map(courts.map((c) => [c.id, c])), [courts])
+  const courtInfo = useMemo<CourtInfo[]>(
+    () => layout.courts.map((spot) => ({ ...spot, name: byId.get(spot.id)!.name, freeSlots: byId.get(spot.id)!.freeSlots })),
+    [layout, byId],
+  )
   const labels = useRef(new Map<number, HTMLButtonElement>())
-  const initial = overviewView(layout, 1.6)
+  const initial = overviewView(layout, 1.5)
 
   return (
     <>
       <Canvas
+        frameloop="demand"
         shadows="percentage"
-        dpr={[1, 2]}
-        camera={{ fov: 40, near: 0.5, far: 1500, position: initial.position.toArray() }}
-        gl={{ antialias: true, alpha: true }}
+        dpr={[1, 1.75]}
+        camera={{ fov: 60, near: 0.1, far: 300, position: initial.position.toArray() }}
+        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping
-          gl.toneMappingExposure = 1.05
+          gl.toneMappingExposure = 1.1
+          // La nave no se mueve: las sombras se calculan solo cuando cambia algo (ver ShadowBaker)
+          gl.shadowMap.autoUpdate = false
         }}
         aria-hidden="true"
       >
+        <Environment />
         <Lights layout={layout} />
-        <ClubGrounds layout={layout} />
-        {layout.courts.map((spot) => {
-          const court = byId.get(spot.id)!
-          return (
-            <PadelCourt
-              key={spot.id}
-              name={court.name}
-              x={spot.x}
-              z={spot.z}
-              indoor={spot.indoor}
-              freeSlots={court.freeSlots}
-              selected={spot.id === selectedId}
-              onSelect={() => onSelect(spot.id)}
-            />
-          )
-        })}
+        <Hall layout={layout} showWalls={showWalls} />
+        <Social layout={layout} showWalls={showWalls} />
+        <Courts courts={courtInfo} selectedId={selectedId} onSelect={onSelect} />
+        <ShadowBaker deps={[layout, showWalls]} />
         <CameraRig layout={layout} selectedId={selectedId} overviewKey={overviewKey} />
         <LabelTracker spots={layout.courts} labels={labels} />
       </Canvas>
@@ -94,50 +97,111 @@ export default function ClubScene({ courts, selectedId, onSelect, overviewKey }:
   )
 }
 
-/** Coloca cada etiqueta sobre su pista en cada fotograma. */
-function LabelTracker({ spots, labels }: { spots: CourtSpot[]; labels: RefObject<Map<number, HTMLButtonElement>> }) {
-  const point = useMemo(() => new THREE.Vector3(), [])
-  useFrame(({ camera, size }) => {
-    for (const spot of spots) {
-      const el = labels.current.get(spot.id)
-      if (!el) continue
-      point.set(spot.x, LABEL_HEIGHT, spot.z).project(camera)
-      const visible = point.z < 1 && Math.abs(point.x) < 1.1 && Math.abs(point.y) < 1.1
-      el.style.visibility = visible ? 'visible' : 'hidden'
-      if (!visible) continue
-      const x = ((point.x + 1) / 2) * size.width
-      const y = ((1 - point.y) / 2) * size.height
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`
+/**
+ * Mapa de entorno generado en el momento (una "habitación" iluminada, sin descargar nada): da
+ * reflejos realistas al cristal, al metal y al suelo pulido, y una luz ambiente suave.
+ */
+function Environment() {
+  const get = useThree((state) => state.get)
+  useLayoutEffect(() => {
+    const { gl, scene, invalidate } = get()
+    const pmrem = new THREE.PMREMGenerator(gl)
+    const room = new RoomEnvironment()
+    const texture = pmrem.fromScene(room, 0.04).texture
+    scene.environment = texture
+    scene.environmentIntensity = 0.55
+    invalidate()
+    return () => {
+      scene.environment = null
+      texture.dispose()
+      room.dispose()
+      pmrem.dispose()
     }
-  })
+  }, [get])
   return null
 }
 
 function Lights({ layout }: { layout: ClubLayout }) {
-  const { bounds } = layout
-  const c = center(bounds)
-  const span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ)
+  const { hall } = layout
+  const c = center(hall)
+  const half = Math.max(hall.maxX - hall.minX, hall.maxZ - hall.minZ) / 2 + 2
   return (
     <>
-      <hemisphereLight args={['#dfe9ff', '#4a5040', 1.1]} />
-      <ambientLight intensity={0.25} />
+      <hemisphereLight args={['#f3f6ff', '#5c564d', 0.7]} />
+      {/* Luz cenital que entra por los lucernarios: es la que proyecta las sombras */}
       <directionalLight
-        position={[c.x - span * 0.3, 60, c.z + span * 0.5]}
-        intensity={2.2}
+        position={[c.x + 12, 40, c.z + 8]}
+        intensity={1.6}
+        color="#fffaf0"
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0004}
-        shadow-camera-left={-span * 0.75}
-        shadow-camera-right={span * 0.75}
-        shadow-camera-top={span * 0.75}
-        shadow-camera-bottom={-span * 0.75}
-        shadow-camera-near={1}
-        shadow-camera-far={200}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.03}
+        shadow-camera-left={-half}
+        shadow-camera-right={half}
+        shadow-camera-top={half}
+        shadow-camera-bottom={-half}
+        shadow-camera-near={5}
+        shadow-camera-far={80}
       >
         <object3D attach="target" position={[c.x, 0, c.z]} />
       </directionalLight>
+      {/* Un punto de luz bajo cada grupo de luminarias (sin sombras: son baratos) */}
+      {layout.courts.map((spot) => (
+        <pointLight key={spot.id} position={[spot.x, 7, spot.z]} intensity={180} distance={24} decay={2} color="#fff4e0" />
+      ))}
+      {[layout.changing, layout.cafe].map((b, i) => {
+        const bc = center(b)
+        return <pointLight key={i} position={[bc.x, 6, bc.z]} intensity={150} distance={22} decay={2} color="#ffe8c8" />
+      })}
     </>
   )
+}
+
+/** Recalcula las sombras (una sola vez) cuando cambia lo que hay en la nave. */
+function ShadowBaker({ deps }: { deps: unknown[] }) {
+  const get = useThree((state) => state.get)
+  useEffect(() => {
+    const { gl, invalidate } = get()
+    gl.shadowMap.needsUpdate = true
+    invalidate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [get, ...deps])
+  return null
+}
+
+/** Coloca cada etiqueta sobre su pista en cada fotograma. */
+function LabelTracker({ spots, labels }: { spots: CourtSpot[]; labels: RefObject<Map<number, HTMLButtonElement>> }) {
+  const point = useMemo(() => new THREE.Vector3(), [])
+  const toCourt = useMemo(() => new THREE.Vector3(), [])
+  const forward = useMemo(() => new THREE.Vector3(), [])
+  useFrame(({ camera, size }) => {
+    camera.getWorldDirection(forward)
+    const placed: { x: number; y: number }[] = []
+    for (const spot of spots) {
+      const el = labels.current.get(spot.id)
+      if (!el) continue
+      point.set(spot.x, LABEL_HEIGHT, spot.z)
+      // Desde dentro de la nave una pista puede quedar detrás de la cámara
+      const inFront = toCourt.subVectors(point, camera.position).dot(forward) > 0.5
+      point.project(camera)
+      // Las pistas que se salen un poco por los lados dejan la etiqueta pegada al borde, para
+      // que siempre se puedan pulsar desde la vista general
+      const visible = inFront && Math.abs(point.y) < 1.05 && Math.abs(point.x) < 1.6
+      el.style.visibility = visible ? 'visible' : 'hidden'
+      if (!visible) continue
+      const margin = Math.min(64, size.width / 6)
+      const x = THREE.MathUtils.clamp(((point.x + 1) / 2) * size.width, margin, size.width - margin)
+      let y = ((1 - point.y) / 2) * size.height
+      // Si choca con otra etiqueta (pantallas estrechas), baja un poco
+      while (placed.some((p) => Math.abs(p.x - x) < el.offsetWidth + 6 && Math.abs(p.y - y) < el.offsetHeight + 4)) {
+        y += el.offsetHeight + 6
+      }
+      placed.push({ x, y })
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`
+    }
+  })
+  return null
 }
 
 interface View {
@@ -145,89 +209,104 @@ interface View {
   target: THREE.Vector3
 }
 
-const FOV = 40
-/** Dirección desde la que se mira el club: de frente, desde arriba y un poco de lado. */
-const OVERVIEW_DIR = new THREE.Vector3(-0.08, 0.74, 0.66).normalize()
-
-/** Vista general: la distancia justa para que todo el club quepa en pantalla. */
+/**
+ * Vista general: desde la entrada, a la altura de las luminarias, mirando a las pistas. Es como
+ * entrar en el club y verlo todo desde encima de la cafetería.
+ */
 function overviewView(layout: ClubLayout, aspect: number): View {
-  // Se encuadra la nave (con un poco de margen hacia la entrada); el aparcamiento queda en el borde
-  const area = layout.outdoor ? { ...layout.bounds, maxZ: layout.hall.maxZ } : layout.hall
-  const c = center(area)
-  const width = area.maxX - area.minX + 4
-  const depth = area.maxZ - area.minZ + 6
-  const vertical = THREE.MathUtils.degToRad(FOV) / 2
-  const horizontal = Math.atan(Math.tan(vertical) * aspect)
-  const distance = Math.min(260, Math.max(width / 2 / Math.tan(horizontal), (depth * 0.9) / 2 / Math.tan(vertical)) + depth * 0.15)
-  const target = new THREE.Vector3(c.x, 0, c.z + 2)
-  return { target, position: target.clone().addScaledVector(OVERVIEW_DIR, distance) }
+  const { hall, courtArea } = layout
+  const bounds = cameraBounds(layout)
+  const target = new THREE.Vector3(0, 0, (courtArea.minZ + courtArea.maxZ) / 2 - 2)
+  // En pantallas verticales la cámara se coloca más alta para abarcar las pistas
+  const position = new THREE.Vector3(0, aspect < 1 ? bounds.max.y : 7.6, hall.maxZ - 1.2)
+  return { target, position: clampToBounds(position, bounds) }
 }
 
 /**
- * Vista de una pista: desde el fondo y por debajo de la cubierta de la nave, como la cámara
- * de una retransmisión. En pantallas verticales se aleja para que quepa a lo ancho.
+ * Vista de una pista: desde el pasillo, detrás de su fondo, como la cámara de una retransmisión
+ * (sin meterse en la cafetería ni en los vestuarios).
  */
-function courtView(x: number, z: number, aspect: number): View {
-  const target = new THREE.Vector3(x, 0.8, z - 1)
-  const back = aspect < 1 ? 36 : 25
-  return { target, position: new THREE.Vector3(x, 8.2, z + back) }
+function courtView(layout: ClubLayout, x: number, z: number, aspect: number): View {
+  const target = new THREE.Vector3(x, 0.6, z - 1.5)
+  const position = new THREE.Vector3(x, aspect < 1 ? 7.6 : 5.8, Math.min(z + 13, layout.social.minZ - 0.5))
+  return { target, position: clampToBounds(position, cameraBounds(layout)) }
 }
 
-/** Mueve la cámara con suavidad hacia la pista elegida o hacia la vista general. */
+/** Mueve la cámara con suavidad y la mantiene siempre dentro de la nave. */
 function CameraRig({ layout, selectedId, overviewKey }: { layout: ClubLayout; selectedId: number | null; overviewKey: number }) {
   const goal = useRef<View | null>(null)
-  const { camera, gl, size } = useThree()
-  const aspect = size.width / Math.max(size.height, 1)
+  const controls = useRef<OrbitControls | null>(null)
+  const get = useThree((state) => state.get)
+  const aspect = useThree((state) => state.size.width / Math.max(state.size.height, 1))
+  const bounds = useMemo(() => cameraBounds(layout), [layout])
 
-  // Controles de órbita de three.js: arrastrar para girar, rueda o pellizco para acercar
-  const controls = useMemo(() => {
-    const ctl = new OrbitControls(camera)
+  // Controles de órbita de three.js, conectados al lienzo. Si el jugador arrastra, la animación
+  // se detiene y manda él.
+  useEffect(() => {
+    const { camera, gl, invalidate } = get()
+    const ctl = new OrbitControls(camera, gl.domElement)
     ctl.enableDamping = true
-    ctl.dampingFactor = 0.08
-    ctl.minDistance = 8
-    ctl.maxDistance = 280
-    ctl.maxPolarAngle = Math.PI / 2.15
-    // La rueda acerca hacia donde apunta el ratón (más natural para mirar un rincón del club)
+    ctl.dampingFactor = 0.09
+    ctl.minDistance = 2.5
+    ctl.maxDistance = 45
+    ctl.minPolarAngle = 0.15
+    // Se puede mirar casi en horizontal, como una persona dentro de la nave
+    ctl.maxPolarAngle = Math.PI / 2 - 0.04
     ctl.zoomToCursor = true
-    ctl.target.copy(center3(layout))
-    return ctl
+    ctl.screenSpacePanning = false
+    ctl.target.copy(overviewView(layout, 1.5).target)
+    const stop = () => (goal.current = null)
+    const redraw = () => invalidate()
+    ctl.addEventListener('start', stop)
+    ctl.addEventListener('change', redraw)
+    controls.current = ctl
+    return () => {
+      ctl.removeEventListener('start', stop)
+      ctl.removeEventListener('change', redraw)
+      ctl.dispose()
+      controls.current = null
+    }
     // Se crean una sola vez; después el objetivo lo mueve la animación o el propio jugador
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camera])
+  }, [get])
+
+  // Más campo de visión en pantallas verticales (desde dentro se ve menos a lo ancho)
+  useEffect(() => {
+    const { camera, invalidate } = get()
+    const perspective = camera as THREE.PerspectiveCamera
+    perspective.fov = aspect < 1 ? 80 : 66
+    perspective.updateProjectionMatrix()
+    invalidate()
+  }, [get, aspect])
 
   useEffect(() => {
     const spot = layout.courts.find((c) => c.id === selectedId)
-    goal.current = spot ? courtView(spot.x, spot.z, aspect) : overviewView(layout, aspect)
-  }, [layout, selectedId, overviewKey, aspect])
+    goal.current = spot ? courtView(layout, spot.x, spot.z, aspect) : overviewView(layout, aspect)
+    get().invalidate()
+  }, [layout, selectedId, overviewKey, aspect, get])
 
-  // Si el jugador arrastra, la animación se detiene y manda él
-  useEffect(() => {
-    controls.connect(gl.domElement)
-    const stop = () => (goal.current = null)
-    controls.addEventListener('start', stop)
-    return () => {
-      controls.removeEventListener('start', stop)
-      controls.disconnect()
-    }
-  }, [controls, gl])
-
-  useFrame((_, delta) => {
+  useFrame(({ camera, invalidate }, delta) => {
+    const ctl = controls.current
+    if (!ctl) return
     const view = goal.current
     if (view) {
-      const t = 1 - Math.exp(-delta * 3.5)
+      const t = 1 - Math.exp(-Math.min(delta, 0.05) * 4)
       camera.position.lerp(view.position, t)
-      controls.target.lerp(view.target, t)
-      if (camera.position.distanceTo(view.position) < 0.05 && controls.target.distanceTo(view.target) < 0.05) {
+      ctl.target.lerp(view.target, t)
+      if (camera.position.distanceTo(view.position) < 0.02 && ctl.target.distanceTo(view.target) < 0.02) {
         goal.current = null
       }
     }
-    controls.update(delta)
+    const moving = ctl.update(delta)
+    // Nunca fuera de la nave: ni la cámara ni el punto al que mira
+    clampToBounds(camera.position, bounds)
+    ctl.target.x = THREE.MathUtils.clamp(ctl.target.x, bounds.min.x, bounds.max.x)
+    ctl.target.z = THREE.MathUtils.clamp(ctl.target.z, bounds.min.z, bounds.max.z)
+    ctl.target.y = THREE.MathUtils.clamp(ctl.target.y, 0, 3)
+    camera.lookAt(ctl.target)
+    // Mientras se anima o la inercia sigue moviendo la cámara, se pide otro fotograma
+    if (goal.current || moving) invalidate()
   })
 
   return null
-}
-
-function center3(layout: ClubLayout) {
-  const c = center(layout.bounds)
-  return new THREE.Vector3(c.x, 0, c.z)
 }

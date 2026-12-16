@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Flame, MapPin, Maximize2, Move3d, Sun, Warehouse } from 'lucide-react'
+import { BrickWall, Flame, MapPin, Maximize2, Move3d, Sun, Warehouse } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/api'
@@ -28,6 +28,7 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
   const [date, setDate] = useState(today)
   const [courtId, setCourtId] = useState<number | null>(null)
   const [overviewKey, setOverviewKey] = useState(0)
+  const [showWalls, setShowWalls] = useState(readWallsPreference)
   const [selected, setSelected] = useState<{ court: Court; slot: Slot } | null>(null)
   const availability = useQuery({ queryKey: ['availability', date], queryFn: () => api.availability(date) })
 
@@ -69,13 +70,32 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
           {availability.isPending ? (
             <Spinner label="Abriendo el club" />
           ) : (
-            <Club3D courts={sceneCourts} selectedId={courtId} onSelect={setCourtId} overviewKey={overviewKey} />
+            <Club3D
+              courts={sceneCourts}
+              selectedId={courtId}
+              onSelect={setCourtId}
+              overviewKey={overviewKey}
+              showWalls={showWalls}
+            />
           )}
-          {courtId !== null && (
-            <button type="button" className="btn btn-ghost btn-sm club-overview" onClick={showOverview}>
-              <Maximize2 size={14} /> Ver todo el club
+          <div className="club-toolbar">
+            {courtId !== null && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={showOverview}>
+                <Maximize2 size={14} /> Ver todo el club
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              aria-pressed={showWalls}
+              onClick={() => {
+                setShowWalls(!showWalls)
+                saveWallsPreference(!showWalls)
+              }}
+            >
+              <BrickWall size={14} /> {showWalls ? 'Ocultar paredes' : 'Mostrar paredes'}
             </button>
-          )}
+          </div>
           <p className="club-hint">
             <Move3d size={14} /> Arrastra para girar · rueda o pellizca para acercar
           </p>
@@ -123,6 +143,26 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
       )}
     </div>
   )
+}
+
+// Preferencia de cada jugador: ver la nave con o sin paredes. Si el navegador bloquea el
+// almacenamiento, simplemente se muestran las paredes.
+const WALLS_KEY = 'padel.club.walls'
+
+function readWallsPreference(): boolean {
+  try {
+    return localStorage.getItem(WALLS_KEY) !== 'hidden'
+  } catch {
+    return true
+  }
+}
+
+function saveWallsPreference(show: boolean) {
+  try {
+    localStorage.setItem(WALLS_KEY, show ? 'shown' : 'hidden')
+  } catch {
+    // Sin almacenamiento la preferencia dura solo esta visita
+  }
 }
 
 /** Horas de la pista elegida: solo se pueden pulsar las libres. */
