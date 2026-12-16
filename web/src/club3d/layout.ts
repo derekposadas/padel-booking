@@ -1,5 +1,5 @@
 // Distribución del club en el espacio 3D (en metros). Es una función pura para poder probarla
-// sin WebGL. Todo el club cabe en una sola nave industrial:
+// sin WebGL. Todo el club cabe en una sola nave industrial, y la cámara nunca sale de ella:
 //
 //   fondo de la nave
 //   ┌───────────────────────────────────────────────┐
@@ -7,13 +7,15 @@
 //   │ ───────────── pasillo ─────────────────────── │
 //   │  vestuarios   recepción  ▒▒  cafetería        │  zona social
 //   └──────────────────────[entrada]────────────────┘
-//                  plaza y aparcamiento
 //
-// Ejes: X a lo ancho del club, Z de fondo (−) a entrada (+) e Y hacia arriba. Si el club marcara
-// alguna pista como exterior, se coloca fuera, al lado de la nave.
+// Ejes: X a lo ancho de la nave, Z de fondo (−) a entrada (+) e Y hacia arriba.
 
 /** Medidas reglamentarias de una pista de pádel. */
 export const COURT = { width: 10, length: 20 } as const
+
+/** Altura de los aleros y de la cumbrera de la nave. */
+export const EAVE = 9
+export const RIDGE = 11.5
 
 const COLUMNS = 4
 const GAP_X = 3
@@ -37,7 +39,6 @@ export interface Box {
 
 export interface CourtSpot {
   id: number
-  indoor: boolean
   x: number
   z: number
 }
@@ -45,16 +46,14 @@ export interface CourtSpot {
 export interface ClubLayout {
   courts: CourtSpot[]
   hall: Box
+  /** Zona de pistas (de la pared del fondo al pasillo). */
+  courtArea: Box
   /** Franja delantera de la nave con los servicios del club. */
   social: Box
   changing: Box
   reception: { x: number; z: number }
   cafe: Box
   entrance: { x: number; width: number }
-  /** Plaza y aparcamiento delante de la entrada. */
-  parking: Box
-  outdoor: Box | null
-  bounds: Box
 }
 
 function rowsOf<T>(items: T[], size: number): T[][] {
@@ -63,22 +62,24 @@ function rowsOf<T>(items: T[], size: number): T[][] {
   return rows
 }
 
-export function layoutClub(courts: { id: number; indoor: boolean }[]): ClubLayout {
-  const indoor = courts.filter((c) => c.indoor)
-  const outdoor = courts.filter((c) => !c.indoor)
+/**
+ * Coloca las pistas en filas de hasta cuatro. Todas van dentro de la nave: el club entero está
+ * bajo techo (el campo "cubierta" de cada pista se sigue mostrando en la ficha, pero no cambia
+ * dónde se dibuja).
+ */
+export function layoutClub(courts: { id: number }[]): ClubLayout {
   const pitchX = COURT.width + GAP_X
   const pitchZ = COURT.length + GAP_Z
 
-  const columns = Math.min(Math.max(indoor.length, 1), COLUMNS)
-  const rows = rowsOf(indoor, COLUMNS)
+  const columns = Math.min(Math.max(courts.length, 1), COLUMNS)
+  const rows = rowsOf(courts, COLUMNS)
   const rowCount = Math.max(rows.length, 1)
   const courtsWidth = columns * COURT.width + (columns - 1) * GAP_X
   const hallWidth = Math.max(courtsWidth + 2 * SIDE_MARGIN, MIN_HALL_WIDTH)
 
   // La fila más cercana a la entrada tiene su centro en z = 0; las demás van hacia el fondo
-  const frontRowZ = 0
-  const courtsMaxZ = frontRowZ + COURT.length / 2
-  const courtsMinZ = frontRowZ - (rowCount - 1) * pitchZ - COURT.length / 2
+  const courtsMaxZ = COURT.length / 2
+  const courtsMinZ = -(rowCount - 1) * pitchZ - COURT.length / 2
   const hall: Box = {
     minX: -hallWidth / 2,
     maxX: hallWidth / 2,
@@ -90,45 +91,51 @@ export function layoutClub(courts: { id: number; indoor: boolean }[]): ClubLayou
   rows.forEach((row, r) => {
     // Cada fila se centra en la nave (la última puede tener menos pistas)
     const rowWidth = row.length * COURT.width + (row.length - 1) * GAP_X
-    row.forEach((c, i) => {
-      spots.push({ id: c.id, indoor: true, x: -rowWidth / 2 + COURT.width / 2 + i * pitchX, z: frontRowZ - r * pitchZ })
-    })
+    row.forEach((c, i) => spots.push({ id: c.id, x: -rowWidth / 2 + COURT.width / 2 + i * pitchX, z: -r * pitchZ }))
   })
 
   const social: Box = { minX: hall.minX, maxX: hall.maxX, minZ: courtsMaxZ + WALKWAY, maxZ: hall.maxZ }
-  const entrance = { x: 0, width: ENTRANCE_WIDTH }
+  const courtArea: Box = { minX: hall.minX, maxX: hall.maxX, minZ: hall.minZ, maxZ: social.minZ }
   const changing: Box = { minX: hall.minX + 1, maxX: hall.minX + 13, minZ: hall.maxZ - 8, maxZ: hall.maxZ - 0.3 }
   const reception = { x: -ENTRANCE_WIDTH / 2 - 4.5, z: hall.maxZ - 5 }
-  const cafe: Box = { minX: ENTRANCE_WIDTH / 2 + 3, maxX: hall.maxX - 1, minZ: social.minZ + 1, maxZ: hall.maxZ - 0.3 }
-  const parking: Box = { minX: hall.minX, maxX: hall.maxX, minZ: hall.maxZ + 1, maxZ: hall.maxZ + 15 }
+  const cafe: Box = { minX: ENTRANCE_WIDTH / 2 + 3, maxX: hall.maxX - 0.3, minZ: social.minZ + 1, maxZ: hall.maxZ - 0.3 }
 
-  let outdoorBox: Box | null = null
-  if (outdoor.length > 0) {
-    const firstX = hall.maxX + 10 + COURT.width / 2
-    outdoor.forEach((c, i) => spots.push({ id: c.id, indoor: false, x: firstX + i * pitchX, z: 0 }))
-    outdoorBox = {
-      minX: hall.maxX + 7,
-      maxX: firstX + (outdoor.length - 1) * pitchX + COURT.width / 2 + 3,
-      minZ: -COURT.length / 2 - 3,
-      maxZ: COURT.length / 2 + 3,
-    }
+  return {
+    courts: spots,
+    hall,
+    courtArea,
+    social,
+    changing,
+    reception,
+    cafe,
+    entrance: { x: 0, width: ENTRANCE_WIDTH },
   }
-
-  const bounds: Box = {
-    minX: hall.minX,
-    maxX: outdoorBox ? outdoorBox.maxX : hall.maxX,
-    minZ: hall.minZ,
-    maxZ: parking.maxZ,
-  }
-
-  // Se devuelven en el orden de entrada, que es el orden en el que la API lista las pistas
-  const order = new Map(courts.map((c, i) => [c.id, i]))
-  spots.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
-
-  return { courts: spots, hall, social, changing, reception, cafe, entrance, parking, outdoor: outdoorBox, bounds }
 }
 
 /** Centro de una caja. */
 export function center(box: Box): { x: number; z: number } {
   return { x: (box.minX + box.maxX) / 2, z: (box.minZ + box.maxZ) / 2 }
+}
+
+/** Margen (m) que se deja entre la cámara y los cerramientos. */
+const CAMERA_MARGIN = 0.8
+
+/**
+ * Espacio por el que puede moverse la cámara: el interior de la nave, desde la altura de los
+ * ojos hasta justo debajo de las vigas. Así nunca se sale del club.
+ */
+export function cameraBounds(layout: ClubLayout) {
+  const { hall } = layout
+  return {
+    min: { x: hall.minX + CAMERA_MARGIN, y: 1.5, z: hall.minZ + CAMERA_MARGIN },
+    max: { x: hall.maxX - CAMERA_MARGIN, y: EAVE - 0.5, z: hall.maxZ - CAMERA_MARGIN },
+  }
+}
+
+/** Ajusta un punto para que quede dentro de los límites de la cámara. */
+export function clampToBounds<T extends { x: number; y: number; z: number }>(point: T, bounds: ReturnType<typeof cameraBounds>): T {
+  point.x = Math.min(Math.max(point.x, bounds.min.x), bounds.max.x)
+  point.y = Math.min(Math.max(point.y, bounds.min.y), bounds.max.y)
+  point.z = Math.min(Math.max(point.z, bounds.min.z), bounds.max.z)
+  return point
 }

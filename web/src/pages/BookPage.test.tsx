@@ -11,8 +11,16 @@ import { BookPage } from './BookPage'
 // La maqueta 3D necesita WebGL (que jsdom no tiene): se sustituye por una versión mínima
 // que expone las pistas como botones, igual que las etiquetas flotantes de la escena real.
 vi.mock('../club3d/Club3D', () => ({
-  Club3D: ({ courts, onSelect }: { courts: { id: number; name: string }[]; onSelect: (id: number) => void }) => (
-    <div data-testid="club-3d">
+  Club3D: ({
+    courts,
+    onSelect,
+    showWalls,
+  }: {
+    courts: { id: number; name: string }[]
+    onSelect: (id: number) => void
+    showWalls: boolean
+  }) => (
+    <div data-testid="club-3d" data-walls={String(showWalls)}>
       {courts.map((c) => (
         <button key={c.id} type="button" onClick={() => onSelect(c.id)}>
           3D {c.name}
@@ -112,6 +120,18 @@ describe('BookPage', () => {
 
     expect(screen.getByRole('region', { name: 'Pista 3' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Pista 1' })).not.toBeInTheDocument()
+  })
+
+  it('deja ocultar y volver a mostrar las paredes de la nave', async () => {
+    renderPage()
+    await screen.findByTestId('club-3d')
+
+    expect(screen.getByTestId('club-3d')).toHaveAttribute('data-walls', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar paredes' }))
+
+    expect(screen.getByTestId('club-3d')).toHaveAttribute('data-walls', 'false')
+    expect(screen.getByRole('button', { name: 'Mostrar paredes' })).toHaveAttribute('aria-pressed', 'false')
+    expect(localStorage.getItem('padel.club.walls')).toBe('hidden')
   })
 
   it('pide iniciar sesión al elegir un turno sin estar registrado', async () => {

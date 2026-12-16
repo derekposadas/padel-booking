@@ -1,4 +1,4 @@
-// Mobiliario del club (sillas, mesas, taburetes, bancos, taquillas y coches). Cada pieza se
+// Mobiliario del club (sillas, mesas, taburetes, bancos, taquillas y botellas). Cada pieza se
 // construye juntando cajas y cilindros en una sola geometría, así una silla es un único objeto
 // para la tarjeta gráfica aunque tenga asiento, respaldo y cuatro patas.
 import * as THREE from 'three'
@@ -70,17 +70,7 @@ export const furniture = {
   pot: () => cached('pot', () => cylinder(0.28, 0.22, 0.5, 0, 0.25, 0, 14)),
   plant: () =>
     cached('plant', () => merge([new THREE.IcosahedronGeometry(0.45, 0).translate(0, 0.9, 0), new THREE.IcosahedronGeometry(0.32, 0).translate(0.15, 1.3, 0.05)])),
-  /** Carrocería de un coche (morro hacia +X). */
-  carBody: () =>
-    cached('car-body', () => merge([box(4.2, 0.7, 1.8, 0, 0.6, 0), box(2.3, 0.6, 1.6, -0.2, 1.22, 0)])),
-  carWheels: () =>
-    cached('car-wheels', () =>
-      merge(
-        [-1.35, 1.35].flatMap((x) =>
-          [-0.82, 0.82].map((z) => new THREE.CylinderGeometry(0.34, 0.34, 0.24, 14).rotateX(Math.PI / 2).translate(x, 0.34, z)),
-        ),
-      ),
-    ),
-  carGlass: () =>
-    cached('car-glass', () => merge([box(2.32, 0.44, 1.62, -0.2, 1.24, 0)])),
+  /** Botella de 1 m de alto y 1 m de diámetro: cada copia se escala a su tamaño. */
+  bottle: () =>
+    cached('bottle', () => merge([cylinder(0.5, 0.5, 0.75, 0, 0.375 - 0.5, 0, 10), cylinder(0.18, 0.5, 0.25, 0, 0.875 - 0.5, 0, 10)])),
 }
