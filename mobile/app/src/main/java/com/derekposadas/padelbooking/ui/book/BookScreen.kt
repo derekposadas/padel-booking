@@ -88,7 +88,9 @@ fun BookScreen(
         )
         Spacer(Modifier.height(16.dp))
         DateStrip(state.dates, state.selectedDate, viewModel::selectDate)
-        Row(
+        // Con todas las pistas cubiertas (como ahora en el club) el filtro no aporta nada y se oculta
+        val showFilter = (state.availability as? LoadState.Success)?.data?.hasIndoorAndOutdoor == true
+        if (showFilter) Row(
             Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

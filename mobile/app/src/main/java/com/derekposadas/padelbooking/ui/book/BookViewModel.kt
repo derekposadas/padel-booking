@@ -115,8 +115,13 @@ class BookViewModel(
     }
 }
 
-/** Pistas a mostrar según el filtro elegido. */
+/** El filtro solo tiene sentido si el club tiene pistas cubiertas y exteriores a la vez. */
+val DayAvailability.hasIndoorAndOutdoor: Boolean
+    get() = courts.any { it.court.indoor } && courts.any { !it.court.indoor }
+
+/** Pistas a mostrar según el filtro elegido (si no hay de los dos tipos, se muestran todas). */
 fun DayAvailability.filtered(filter: CourtFilter) = courts.filter {
+    if (!hasIndoorAndOutdoor) return@filter true
     when (filter) {
         CourtFilter.ALL -> true
         CourtFilter.INDOOR -> it.court.indoor

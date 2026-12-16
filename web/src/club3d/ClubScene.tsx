@@ -151,13 +151,15 @@ const OVERVIEW_DIR = new THREE.Vector3(-0.08, 0.74, 0.66).normalize()
 
 /** Vista general: la distancia justa para que todo el club quepa en pantalla. */
 function overviewView(layout: ClubLayout, aspect: number): View {
-  const c = center(layout.bounds)
-  const width = layout.bounds.maxX - layout.bounds.minX + 4
-  const depth = layout.bounds.maxZ - layout.bounds.minZ + 4
+  // Se encuadra la nave (con un poco de margen hacia la entrada); el aparcamiento queda en el borde
+  const area = layout.outdoor ? { ...layout.bounds, maxZ: layout.hall.maxZ } : layout.hall
+  const c = center(area)
+  const width = area.maxX - area.minX + 4
+  const depth = area.maxZ - area.minZ + 6
   const vertical = THREE.MathUtils.degToRad(FOV) / 2
   const horizontal = Math.atan(Math.tan(vertical) * aspect)
   const distance = Math.min(260, Math.max(width / 2 / Math.tan(horizontal), (depth * 0.9) / 2 / Math.tan(vertical)) + depth * 0.15)
-  const target = new THREE.Vector3(c.x, 0, c.z)
+  const target = new THREE.Vector3(c.x, 0, c.z + 2)
   return { target, position: target.clone().addScaledVector(OVERVIEW_DIR, distance) }
 }
 
@@ -185,6 +187,8 @@ function CameraRig({ layout, selectedId, overviewKey }: { layout: ClubLayout; se
     ctl.minDistance = 8
     ctl.maxDistance = 280
     ctl.maxPolarAngle = Math.PI / 2.15
+    // La rueda acerca hacia donde apunta el ratón (más natural para mirar un rincón del club)
+    ctl.zoomToCursor = true
     ctl.target.copy(center3(layout))
     return ctl
     // Se crean una sola vez; después el objetivo lo mueve la animación o el propio jugador
