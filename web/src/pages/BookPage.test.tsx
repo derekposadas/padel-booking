@@ -8,6 +8,20 @@ import { AuthProvider } from '../auth/AuthContext'
 import { ToastProvider } from '../components/Toast'
 import { BookPage } from './BookPage'
 
+// La maqueta 3D necesita WebGL (que jsdom no tiene): se sustituye por una versión mínima
+// que expone las pistas como botones, igual que las etiquetas flotantes de la escena real.
+vi.mock('../club3d/Club3D', () => ({
+  Club3D: ({ courts, onSelect }: { courts: { id: number; name: string }[]; onSelect: (id: number) => void }) => (
+    <div data-testid="club-3d">
+      {courts.map((c) => (
+        <button key={c.id} type="button" onClick={() => onSelect(c.id)}>
+          3D {c.name}
+        </button>
+      ))}
+    </div>
+  ),
+}))
+
 const club: ClubInfo = {
   name: 'Club',
   timeZone: 'Europe/Madrid',
@@ -69,29 +83,41 @@ describe('BookPage', () => {
   beforeEach(mockApi)
   afterEach(() => vi.unstubAllGlobals())
 
-  it('muestra las pistas con sus turnos y solo deja pulsar los libres', async () => {
+  it('muestra el club y pide elegir una pista antes de enseñar horas', async () => {
     renderPage()
 
-    const court = await screen.findByRole('region', { name: 'Pista 1' })
+    expect(await screen.findByTestId('club-3d')).toBeInTheDocument()
+    expect(screen.getByText('2 turnos libres')).toBeInTheDocument()
+    expect(screen.getByText('Elige una pista')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /18:30/ })).not.toBeInTheDocument()
+  })
+
+  it('al elegir una pista en el modelo 3D muestra sus horas y solo deja pulsar las libres', async () => {
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: '3D Pista 1' }))
+
+    const court = screen.getByRole('region', { name: 'Pista 1' })
     expect(within(court).getByRole('button', { name: /09:30.*no disponible/ })).toBeDisabled()
     expect(within(court).getByRole('button', { name: /11:00.*ocupada/ })).toBeDisabled()
     expect(within(court).getByRole('button', { name: /18:30.*32,00/ })).toBeEnabled()
-    expect(screen.getByText('2 turnos libres')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Pista 1.*1 libres/, pressed: true })).toBeInTheDocument()
   })
 
-  it('filtra por pistas exteriores', async () => {
+  it('también se puede elegir la pista desde la lista, sin usar el 3D', async () => {
     renderPage()
-    await screen.findByRole('region', { name: 'Pista 1' })
+    const picker = await screen.findByRole('group', { name: 'Pistas del club' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Exteriores' }))
+    await userEvent.click(await within(picker).findByRole('button', { name: /Pista 3/ }))
 
-    expect(screen.queryByRole('region', { name: 'Pista 1' })).not.toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Pista 3' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Pista 1' })).not.toBeInTheDocument()
   })
 
   it('pide iniciar sesión al elegir un turno sin estar registrado', async () => {
     renderPage()
-    const court = await screen.findByRole('region', { name: 'Pista 1' })
+    await userEvent.click(await screen.findByRole('button', { name: '3D Pista 1' }))
+    const court = screen.getByRole('region', { name: 'Pista 1' })
 
     await userEvent.click(within(court).getByRole('button', { name: /18:30/ }))
 

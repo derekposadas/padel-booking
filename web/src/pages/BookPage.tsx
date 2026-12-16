@@ -1,17 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Flame, Sun, Warehouse } from 'lucide-react'
-import { useState } from 'react'
+import { Flame, MapPin, Maximize2, Move3d, Sun, Warehouse } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/api'
 import type { Court, Slot } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { Club3D, type SceneCourt } from '../club3d/Club3D'
 import { DateStrip } from '../components/DateStrip'
 import { ErrorState, Spinner } from '../components/Feedback'
 import { Modal } from '../components/Modal'
 import { useToast } from '../components/Toast'
 import { formatLongDate, formatMoney } from '../lib/format'
 
-type CourtFilter = 'all' | 'indoor' | 'outdoor'
+// Las reservas se hacen desde la maqueta 3D del club: se elige una pista (en la maqueta o en la
+// lista accesible de al lado), aparecen sus horas y se reserva la que esté libre.
 
 export function BookPage() {
   const club = useQuery({ queryKey: ['club'], queryFn: api.club })
@@ -24,14 +26,29 @@ export function BookPage() {
 
 function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: number }) {
   const [date, setDate] = useState(today)
-  const [filter, setFilter] = useState<CourtFilter>('all')
+  const [courtId, setCourtId] = useState<number | null>(null)
+  const [overviewKey, setOverviewKey] = useState(0)
   const [selected, setSelected] = useState<{ court: Court; slot: Slot } | null>(null)
   const availability = useQuery({ queryKey: ['availability', date], queryFn: () => api.availability(date) })
 
-  const courts = (availability.data?.courts ?? []).filter(
-    ({ court }) => filter === 'all' || (filter === 'indoor') === court.indoor,
+  const courts = useMemo(() => availability.data?.courts ?? [], [availability.data])
+  const sceneCourts = useMemo<SceneCourt[]>(
+    () =>
+      courts.map(({ court, slots }) => ({
+        id: court.id,
+        name: court.name,
+        indoor: court.indoor,
+        freeSlots: slots.filter((s) => s.available).length,
+      })),
+    [courts],
   )
-  const freeSlots = courts.reduce((sum, c) => sum + c.slots.filter((s) => s.available).length, 0)
+  const freeSlots = sceneCourts.reduce((sum, c) => sum + c.freeSlots, 0)
+  const current = courts.find((c) => c.court.id === courtId) ?? null
+
+  const showOverview = () => {
+    setCourtId(null)
+    setOverviewKey((k) => k + 1)
+  }
 
   return (
     <div className="page">
@@ -39,32 +56,87 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
         <div>
           <span className="eyebrow">Reservar pista</span>
           <h1>{formatLongDate(date)}</h1>
-          <p className="muted">
-            {availability.data ? `${freeSlots} turnos libres` : 'Consultando disponibilidad…'}
-          </p>
-        </div>
-        <div className="segmented" role="group" aria-label="Tipo de pista">
-          {(
-            [
-              ['all', 'Todas'],
-              ['indoor', 'Cubiertas'],
-              ['outdoor', 'Exteriores'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={filter === value ? 'active' : ''}
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
-            >
-              {label}
-            </button>
-          ))}
+          <p className="muted">{availability.data ? `${freeSlots} turnos libres` : 'Consultando disponibilidad…'}</p>
         </div>
       </header>
 
       <DateStrip today={today} days={maxDaysAhead} value={date} onChange={setDate} />
+
+      {availability.isError && <ErrorState error={availability.error} onRetry={() => availability.refetch()} />}
+
+      <div className="club-layout">
+        <div className="club-stage">
+          {availability.isPending ? (
+            <Spinner label="Abriendo el club" />
+          ) : (
+            <Club3D courts={sceneCourts} selectedId={courtId} onSelect={setCourtId} overviewKey={overviewKey} />
+          )}
+          {courtId !== null && (
+            <button type="button" className="btn btn-ghost btn-sm club-overview" onClick={showOverview}>
+              <Maximize2 size={14} /> Ver todo el club
+            </button>
+          )}
+          <p className="club-hint">
+            <Move3d size={14} /> Arrastra para girar · rueda o pellizca para acercar
+          </p>
+        </div>
+
+        <aside className="club-panel">
+          <div className="court-picker" role="group" aria-label="Pistas del club">
+            {sceneCourts.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`court-chip ${c.id === courtId ? 'active' : ''} ${c.freeSlots === 0 ? 'is-full' : ''}`}
+                aria-pressed={c.id === courtId}
+                onClick={() => setCourtId(c.id)}
+              >
+                <span className="court-chip-name">
+                  {c.indoor ? <Warehouse size={14} /> : <Sun size={14} />}
+                  {c.name}
+                </span>
+                <span className="court-chip-meta">{c.freeSlots === 0 ? 'Completa' : `${c.freeSlots} libres`}</span>
+              </button>
+            ))}
+          </div>
+
+          {current ? (
+            <CourtSlots
+              court={current.court}
+              slots={current.slots}
+              onPick={(slot) => setSelected({ court: current.court, slot })}
+            />
+          ) : (
+            availability.data && (
+              <div className="club-empty">
+                <MapPin size={22} />
+                <p className="state-title">Elige una pista</p>
+                <p className="muted">Tócala en el club o en la lista para ver sus horas libres y reservar.</p>
+              </div>
+            )
+          )}
+        </aside>
+      </div>
+
+      {selected && (
+        <ConfirmBookingModal date={date} court={selected.court} slot={selected.slot} onClose={() => setSelected(null)} />
+      )}
+    </div>
+  )
+}
+
+/** Horas de la pista elegida: solo se pueden pulsar las libres. */
+function CourtSlots({ court, slots, onPick }: { court: Court; slots: Slot[]; onPick: (slot: Slot) => void }) {
+  return (
+    <section className="court-detail" aria-label={court.name}>
+      <header className="court-row-head">
+        <h2>{court.name}</h2>
+        <span className={`badge ${court.indoor ? 'badge-blue' : 'badge-neutral'}`}>
+          {court.indoor ? <Warehouse size={13} /> : <Sun size={13} />}
+          {court.indoor ? 'Cubierta' : 'Exterior'}
+        </span>
+      </header>
+      {court.description && <p className="muted court-description">{court.description}</p>}
 
       <div className="legend">
         <span>
@@ -78,57 +150,41 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
         </span>
       </div>
 
-      {availability.isPending && <Spinner label="Consultando turnos" />}
-      {availability.isError && <ErrorState error={availability.error} onRetry={() => availability.refetch()} />}
-
-      <div className="availability">
-        {courts.map(({ court, slots }) => (
-          <section key={court.id} className="court-row" aria-label={court.name}>
-            <header className="court-row-head">
-              <h2>{court.name}</h2>
-              <span className={`badge ${court.indoor ? 'badge-blue' : 'badge-neutral'}`}>
-                {court.indoor ? <Warehouse size={13} /> : <Sun size={13} />}
-                {court.indoor ? 'Cubierta' : 'Exterior'}
+      {slots.length === 0 ? (
+        <p className="muted">Esta pista no tiene turnos este día.</p>
+      ) : (
+        <div className="slots">
+          {slots.map((slot) => (
+            <button
+              key={slot.start}
+              type="button"
+              className={`slot ${slot.available ? 'slot-free' : slot.booked ? 'slot-busy' : 'slot-past'} ${
+                slot.peak ? 'slot-peak' : ''
+              }`}
+              disabled={!slot.available}
+              onClick={() => onPick(slot)}
+              aria-label={`${court.name}, ${slot.start} a ${slot.end}, ${
+                slot.available ? formatMoney(slot.price) : slot.booked ? 'ocupada' : 'no disponible'
+              }`}
+            >
+              <span className="slot-time">{slot.start}</span>
+              <span className="slot-meta">
+                {slot.available ? (
+                  <>
+                    {slot.peak && <Flame size={12} />}
+                    {formatMoney(slot.price)}
+                  </>
+                ) : slot.booked ? (
+                  'Ocupada'
+                ) : (
+                  '—'
+                )}
               </span>
-            </header>
-            <div className="slots">
-              {slots.map((slot) => (
-                <button
-                  key={slot.start}
-                  type="button"
-                  className={`slot ${slot.available ? 'slot-free' : slot.booked ? 'slot-busy' : 'slot-past'} ${
-                    slot.peak ? 'slot-peak' : ''
-                  }`}
-                  disabled={!slot.available}
-                  onClick={() => setSelected({ court, slot })}
-                  aria-label={`${court.name}, ${slot.start} a ${slot.end}, ${
-                    slot.available ? formatMoney(slot.price) : slot.booked ? 'ocupada' : 'no disponible'
-                  }`}
-                >
-                  <span className="slot-time">{slot.start}</span>
-                  <span className="slot-meta">
-                    {slot.available ? (
-                      <>
-                        {slot.peak && <Flame size={12} />}
-                        {formatMoney(slot.price)}
-                      </>
-                    ) : slot.booked ? (
-                      'Ocupada'
-                    ) : (
-                      '—'
-                    )}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
-
-      {selected && (
-        <ConfirmBookingModal date={date} court={selected.court} slot={selected.slot} onClose={() => setSelected(null)} />
+            </button>
+          ))}
+        </div>
       )}
-    </div>
+    </section>
   )
 }
 

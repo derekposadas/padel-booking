@@ -2,11 +2,14 @@
 
 Web del sistema de reservas. La usan tanto los **jugadores** (consultar turnos, reservar y gestionar sus reservas) como el **club** (panel con estadísticas, agenda, reservas, pistas y jugadores).
 
+Las reservas se hacen desde una **maqueta 3D del club** (`src/club3d/`, con three.js y React Three Fiber). No usa modelos descargados: las pistas (10 × 20 m reglamentarias, con cristales, malla, red y líneas) y la nave industrial se generan con código, y las texturas se dibujan en un `<canvas>`. La escena solo se descarga al entrar en «Reservar». Si el navegador no tiene WebGL, se sigue pudiendo reservar desde la lista de pistas.
+
 ## Tecnologías
 
 | Área | Tecnología |
 |---|---|
 | Base | React 19, TypeScript, Vite |
+| Club 3D | three.js + React Three Fiber, cargado bajo demanda |
 | Rutas | React Router |
 | Datos del servidor | TanStack Query (caché, reintentos e invalidación tras cada cambio) |
 | Gráficas | Recharts |
