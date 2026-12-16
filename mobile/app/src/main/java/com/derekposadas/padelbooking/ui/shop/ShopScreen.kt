@@ -19,22 +19,29 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,6 +71,7 @@ import com.derekposadas.padelbooking.ui.theme.padelCardColors
 import com.derekposadas.padelbooking.util.Format
 
 private val CATEGORY_LABELS = mapOf("PALA" to "Pala", "PELOTAS" to "Pelotas", "PALETERO" to "Paletero", "ACCESORIO" to "Accesorio")
+private val CATEGORY_FILTERS = mapOf("PALA" to "Palas", "PELOTAS" to "Pelotas", "PALETERO" to "Paleteros", "ACCESORIO" to "Accesorios")
 
 /**
  * Tienda del club. Solo se llega con la sesión iniciada (la pestaña no aparece si no), así que
@@ -104,7 +112,26 @@ fun ShopScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(products.data, key = { it.id }) { product ->
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Filters(
+                            query = state.query,
+                            category = state.category,
+                            categories = state.categories,
+                            onQuery = viewModel::setQuery,
+                            onCategory = viewModel::setCategory,
+                        )
+                    }
+                    if (state.visible.isEmpty() && products.data.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            MessageBox(
+                                "No hay productos que coincidan",
+                                body = "Prueba con otra búsqueda o con otra categoría.",
+                                actionLabel = "Quitar filtros",
+                                onAction = viewModel::clearFilters,
+                            )
+                        }
+                    }
+                    items(state.visible, key = { it.id }) { product ->
                         ProductCard(
                             product = product,
                             inCart = state.cart[product.id] ?: 0,
@@ -205,6 +232,56 @@ private fun ProductCard(product: ProductDto, inCart: Int, canAdd: Boolean, onOpe
         }
     }
 }
+
+@Composable
+private fun Filters(
+    query: String,
+    category: String?,
+    categories: List<String>,
+    onQuery: (String) -> Unit,
+    onCategory: (String?) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQuery,
+            placeholder = { Text("Buscar por nombre o marca") },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onQuery("") }) { Icon(Icons.Filled.Clear, contentDescription = "Borrar búsqueda") }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                FilterChip(
+                    selected = category == null,
+                    onClick = { onCategory(null) },
+                    label = { Text("Todas") },
+                    colors = chipColors(),
+                )
+            }
+            items(categories) { c ->
+                FilterChip(
+                    selected = category == c,
+                    onClick = { onCategory(c) },
+                    label = { Text(CATEGORY_FILTERS[c] ?: c) },
+                    colors = chipColors(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun chipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+)
 
 @Composable
 private fun CartBar(units: Int, total: Double, onOpen: () -> Unit, modifier: Modifier = Modifier) {

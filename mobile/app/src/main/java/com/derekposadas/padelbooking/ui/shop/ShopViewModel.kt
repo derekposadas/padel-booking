@@ -19,6 +19,15 @@ import kotlinx.coroutines.launch
 /** Máximo de unidades de un mismo producto por pedido (lo mismo que exige la API). */
 const val MAX_UNITS = 10
 
+val CATEGORY_ORDER = listOf("PALA", "PELOTAS", "PALETERO", "ACCESORIO")
+
+/** "Muñequeras" → "munequeras": para buscar sin preocuparse de acentos ni mayúsculas. */
+internal fun normalize(text: String): String =
+    java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{M}+"), "")
+        .lowercase()
+        .trim()
+
 data class CartLine(val product: ProductDto, val quantity: Int) {
     val subtotal: Double get() = product.price * quantity
 }
@@ -31,7 +40,24 @@ data class ShopUiState(
     val cartOpen: Boolean = false,
     val buying: Boolean = false,
     val orders: List<OrderDto> = emptyList(),
+    /** Filtros del catálogo: texto (nombre o marca) y categoría (null = todas). */
+    val query: String = "",
+    val category: String? = null,
 ) {
+    /** Categorías que hay en el catálogo, en el orden de la tienda. */
+    val categories: List<String>
+        get() = CATEGORY_ORDER.filter { c -> (products as? LoadState.Success)?.data.orEmpty().any { it.category == c } }
+
+    /** Productos que pasan los filtros (sin distinguir mayúsculas ni acentos). */
+    val visible: List<ProductDto>
+        get() {
+            val words = normalize(query).split(Regex("\\s+")).filter { it.isNotBlank() }
+            return (products as? LoadState.Success)?.data.orEmpty().filter { product ->
+                (category == null || product.category == category) &&
+                    normalize("${product.name} ${product.brand.orEmpty()}").let { text -> words.all { it in text } }
+            }
+        }
+
     /** Líneas del carrito con los productos que siguen a la venta. */
     val lines: List<CartLine>
         get() = (products as? LoadState.Success)?.data.orEmpty()
@@ -64,6 +90,12 @@ class ShopViewModel(private val repository: ShopRepository) : ViewModel() {
         }
         loadOrders()
     }
+
+    fun setQuery(query: String) = _state.update { it.copy(query = query) }
+
+    fun setCategory(category: String?) = _state.update { it.copy(category = category) }
+
+    fun clearFilters() = _state.update { it.copy(query = "", category = null) }
 
     fun showDetail(product: ProductDto?) = _state.update { it.copy(detail = product) }
 

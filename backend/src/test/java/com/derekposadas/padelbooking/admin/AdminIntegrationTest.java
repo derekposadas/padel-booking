@@ -78,9 +78,9 @@ class AdminIntegrationTest extends IntegrationTest {
         getWithToken("/api/admin/stats?from=2026-06-10&to=2026-06-10", admin)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.confirmedBookings").value(2))
-                // Todas las pistas cuestan lo mismo: 32 € en hora punta + 24 € a las 11:00
-                .andExpect(jsonPath("$.revenue").value(56.00))
-                .andExpect(jsonPath("$.averageTicket").value(28.00))
+                // Todas las pistas cuestan lo mismo: 10 € en hora punta + 7 € a las 11:00
+                .andExpect(jsonPath("$.revenue").value(17.00))
+                .andExpect(jsonPath("$.averageTicket").value(8.50))
                 // 2 reservas de 8 pistas x 10 turnos
                 .andExpect(jsonPath("$.occupancyRate").value(0.025))
                 .andExpect(jsonPath("$.byDay", hasSize(1)))

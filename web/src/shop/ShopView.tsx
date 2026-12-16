@@ -1,7 +1,7 @@
 // Tienda del club: visor 3D del producto elegido, catálogo con miniaturas 3D, carrito y compra.
 // Se usa en la página /tienda y en la ventana que se abre al pulsar la tienda en la maqueta.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Minus, Package, Plus, ShoppingBag, Store, Trash2 } from 'lucide-react'
+import { Minus, Package, Plus, Search, ShoppingBag, Store, Trash2 } from 'lucide-react'
 import { Component, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/api'
@@ -22,6 +22,22 @@ const CATEGORY_LABELS: Record<ProductCategory, string> = {
   PALETERO: 'Paletero',
   ACCESORIO: 'Accesorio',
 }
+
+const CATEGORY_ORDER: ProductCategory[] = ['PALA', 'PELOTAS', 'PALETERO', 'ACCESORIO']
+const CATEGORY_FILTERS: Record<ProductCategory, string> = {
+  PALA: 'Palas',
+  PELOTAS: 'Pelotas',
+  PALETERO: 'Paleteros',
+  ACCESORIO: 'Accesorios',
+}
+
+/** "Muñequeras" → "munequeras": para buscar sin preocuparse de acentos ni mayúsculas. */
+const normalize = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
 
 const specOf = (p: Product): ModelSpec => ({
   model: p.model,
@@ -50,6 +66,22 @@ function Shop({ products }: { products: Product[] }) {
   const thumbnails = useThumbnails(products)
   const { cart, add, setQuantity, clear } = useCart()
   const inCart = cart[selected.id] ?? 0
+
+  // Filtros del catálogo: texto (nombre o marca, sin distinguir mayúsculas ni acentos) y categoría
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState<ProductCategory | null>(null)
+  const categories = useMemo(
+    () => CATEGORY_ORDER.filter((c) => products.some((p) => p.category === c)),
+    [products],
+  )
+  const visible = useMemo(() => {
+    const words = normalize(query).split(/\s+/).filter(Boolean)
+    return products.filter((p) => {
+      if (category && p.category !== category) return false
+      const text = normalize(`${p.name} ${p.brand ?? ''}`)
+      return words.every((w) => text.includes(w))
+    })
+  }, [products, query, category])
 
   return (
     <div className="shop">
@@ -91,19 +123,63 @@ function Shop({ products }: { products: Product[] }) {
       </section>
 
       <section className="shop-catalog" aria-label="Catálogo">
-        {products.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className={`shop-card ${p.id === selected.id ? 'active' : ''}`}
-            aria-pressed={p.id === selected.id}
-            onClick={() => setSelectedId(p.id)}
-          >
-            {thumbnails.get(p.id) ? <img src={thumbnails.get(p.id)} alt="" /> : <Swatch color={p.color} />}
-            <span className="shop-card-name">{p.name}</span>
-            <span className="shop-card-price">{p.stock === 0 ? 'Agotado' : formatMoney(p.price)}</span>
-          </button>
-        ))}
+        <div className="shop-filters">
+          <label className="shop-search">
+            <Search size={16} aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Buscar por nombre o marca"
+              aria-label="Buscar productos"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <div className="shop-categories" role="group" aria-label="Categoría">
+            {[null, ...categories].map((c) => (
+              <button
+                key={c ?? 'all'}
+                type="button"
+                className={`zone-chip ${category === c ? 'active' : ''}`}
+                aria-pressed={category === c}
+                onClick={() => setCategory(c)}
+              >
+                {c ? CATEGORY_FILTERS[c] : 'Todas'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {visible.length === 0 ? (
+          <div className="shop-no-results">
+            <p className="muted">No hay productos que coincidan con la búsqueda.</p>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                setQuery('')
+                setCategory(null)
+              }}
+            >
+              Quitar filtros
+            </button>
+          </div>
+        ) : (
+          <div className="shop-grid">
+            {visible.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`shop-card ${p.id === selected.id ? 'active' : ''}`}
+                aria-pressed={p.id === selected.id}
+                onClick={() => setSelectedId(p.id)}
+              >
+                {thumbnails.get(p.id) ? <img src={thumbnails.get(p.id)} alt="" /> : <Swatch color={p.color} />}
+                <span className="shop-card-name">{p.name}</span>
+                <span className="shop-card-price">{p.stock === 0 ? 'Agotado' : formatMoney(p.price)}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       <CartPanel products={products} cart={cart} setQuantity={setQuantity} clear={clear} />

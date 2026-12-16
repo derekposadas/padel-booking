@@ -77,6 +77,28 @@ describe('ShopView', () => {
     expect(screen.getByRole('button', { name: /Añadir al carrito/ })).toBeDisabled()
   })
 
+  it('filtra el catálogo por nombre o marca y por categoría', async () => {
+    renderShop()
+    const catalog = await screen.findByRole('region', { name: 'Catálogo' })
+
+    // Sin acentos ni mayúsculas: "nox" encuentra la pala por su marca
+    await userEvent.type(within(catalog).getByRole('searchbox', { name: 'Buscar productos' }), 'NOX')
+    expect(within(catalog).getByRole('button', { name: /Nox ML10 Pro Cup/ })).toBeInTheDocument()
+    expect(within(catalog).queryByRole('button', { name: /Bote de 3 pelotas/ })).not.toBeInTheDocument()
+
+    await userEvent.clear(within(catalog).getByRole('searchbox'))
+    await userEvent.click(within(catalog).getByRole('button', { name: 'Pelotas' }))
+    expect(within(catalog).getByRole('button', { name: /Bote de 3 pelotas/ })).toBeInTheDocument()
+    expect(within(catalog).queryByRole('button', { name: /Nox ML10/ })).not.toBeInTheDocument()
+
+    // Una búsqueda sin resultados deja quitar los filtros de un clic
+    await userEvent.type(within(catalog).getByRole('searchbox'), 'raqueta de tenis')
+    expect(within(catalog).getByText('No hay productos que coincidan con la búsqueda.')).toBeInTheDocument()
+    await userEvent.click(within(catalog).getByRole('button', { name: 'Quitar filtros' }))
+    expect(within(catalog).getByRole('button', { name: /Paletero del club/ })).toBeInTheDocument()
+    expect(within(catalog).getByRole('button', { name: /Nox ML10/ })).toBeInTheDocument()
+  })
+
   it('el carrito suma, respeta el stock y pide iniciar sesión para comprar', async () => {
     renderShop()
     await userEvent.click(await screen.findByRole('button', { name: /Bote de 3 pelotas/ }))

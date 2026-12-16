@@ -30,6 +30,27 @@ class ShopViewModelTest {
     }
 
     @Test
+    fun `filtra por nombre o marca sin acentos y por categoría`() {
+        val vm = ShopViewModel(repository)
+        assertEquals(listOf("PALA", "PELOTAS", "PALETERO"), vm.state.value.categories)
+
+        vm.setQuery("NOX")
+        assertEquals(listOf("Nox ML10 Pro Cup"), vm.state.value.visible.map { it.name })
+
+        vm.setQuery("adidas metalbone")
+        assertEquals(listOf("Adidas Metalbone 3.3"), vm.state.value.visible.map { it.name })
+
+        vm.setQuery("")
+        vm.setCategory("PELOTAS")
+        assertEquals(listOf("Bote de 3 pelotas"), vm.state.value.visible.map { it.name })
+
+        vm.setQuery("paletero")
+        assertTrue(vm.state.value.visible.isEmpty())
+        vm.clearFilters()
+        assertEquals(4, vm.state.value.visible.size)
+    }
+
+    @Test
     fun `el carrito respeta el stock, el máximo por pedido y lo agotado`() {
         val vm = ShopViewModel(repository)
         repeat(6) { vm.add(repository.paddle) }
