@@ -130,5 +130,13 @@ export const materials = {
   wood: () => cached('wood', () => new THREE.MeshStandardMaterial({ color: COLORS.wood, roughness: 0.55 })),
   /** Material blanco mate: el color lo pone cada instancia (sillas, botellas…). */
   tinted: () => cached('tinted', () => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55 })),
+  /** Cara de las palas del expositor (el color lo pone cada copia) y su marco. */
+  paddleFace: () =>
+    cached('paddle-face', () => new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2 })),
+  carPaint: () => cached('car-paint', () => new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.3, metalness: 0.5, clearcoat: 1, clearcoatRoughness: 0.1 })),
+  carGlass: () => cached('car-glass', () => new THREE.MeshStandardMaterial({ color: '#1a2330', roughness: 0.1, metalness: 0.7 })),
+  tyre: () => cached('tyre', () => new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.9 })),
+  bark: () => cached('bark', () => new THREE.MeshStandardMaterial({ color: '#5a4632', roughness: 1 })),
+  leaves: () => cached('leaves', () => new THREE.MeshStandardMaterial({ color: '#3b6b3f', roughness: 0.9, flatShading: true })),
   rubber: () => cached('rubber', () => new THREE.MeshStandardMaterial({ color: '#2c333d', roughness: 0.95 })),
 }

@@ -117,3 +117,36 @@ export interface Problem {
   detail?: string
   errors?: Record<string, string>
 }
+
+// --- Tienda ---
+
+export type ProductCategory = 'PALA' | 'PELOTAS' | 'PALETERO' | 'ACCESORIO'
+/** Modelo 3D con el que se dibuja el producto. */
+export type ProductModel = 'PADDLE' | 'BALLS' | 'BAG' | 'GRIP' | 'WRISTBAND'
+
+export interface Product {
+  id: number
+  name: string
+  category: ProductCategory
+  description: string | null
+  price: number
+  stock: number
+  model: ProductModel
+  color: string
+  variant: string | null
+}
+
+export interface OrderLine {
+  productId: number
+  productName: string
+  quantity: number
+  unitPrice: number
+  subtotal: number
+}
+
+export interface Order {
+  id: number
+  total: number
+  createdAt: string
+  items: OrderLine[]
+}

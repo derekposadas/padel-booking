@@ -92,15 +92,7 @@ export function Hall({ layout, showWalls }: { layout: ClubLayout; showWalls: boo
       <Instances geometry={unitBox} material={materials.led()} items={lamps.panels} />
       <Instances geometry={unitBox} material={materials.steel()} items={lamps.cables} />
 
-      {showWalls ? (
-        <Walls layout={layout} />
-      ) : (
-        // Sin cerramientos se ve el solar alrededor de la nave
-        <mesh rotation-x={-Math.PI / 2} position={[cx, -0.01, cz]} receiveShadow>
-          <planeGeometry args={[width + 60, depth + 60]} />
-          <meshStandardMaterial color="#3d4237" roughness={1} />
-        </mesh>
-      )}
+      {showWalls && <Walls layout={layout} />}
     </group>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Box, cameraBounds, clampToBounds, COURT, EAVE, layoutClub } from './layout'
+import { type Box, cameraBounds, clampToBounds, COURT, EAVE, layoutClub, ZONES, zoneBox } from './layout'
 
 const club = [1, 2, 3, 4].map((id) => ({ id }))
 
@@ -23,6 +23,30 @@ describe('layoutClub', () => {
     expect(inside(layout.cafe, layout.hall)).toBe(true)
     expect(inside(layout.changing, layout.hall)).toBe(true)
     expect(layout.reception.z).toBeLessThan(layout.hall.maxZ)
+  })
+
+  it('pone la tienda junto a la cafetería, sin solaparse, dentro de la nave', () => {
+    const { shop, cafe, hall, social } = layoutClub(club)
+    expect(inside(shop, hall)).toBe(true)
+    expect(overlaps(shop, cafe)).toBe(false)
+    expect(shop.minZ).toBeGreaterThanOrEqual(social.minZ)
+  })
+
+  it('cada zona pulsable tiene su caja dentro de la nave', () => {
+    const layout = layoutClub(club)
+    for (const zone of ZONES) expect(inside(zoneBox(layout, zone.id), layout.hall)).toBe(true)
+  })
+
+  it('el aparcamiento queda fuera, delante de la entrada', () => {
+    const { parking, hall } = layoutClub(club)
+    expect(parking.minZ).toBeGreaterThan(hall.maxZ)
+  })
+
+  it('con ocho pistas hace dos filas de cuatro', () => {
+    const layout = layoutClub([1, 2, 3, 4, 5, 6, 7, 8].map((id) => ({ id })))
+    const rows = new Set(layout.courts.map((s) => s.z))
+    expect(rows.size).toBe(2)
+    for (const z of rows) expect(layout.courts.filter((s) => s.z === z)).toHaveLength(4)
   })
 
   it('separa la zona social de las pistas con un pasillo', () => {

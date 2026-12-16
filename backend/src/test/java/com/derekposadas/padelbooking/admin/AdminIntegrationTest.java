@@ -34,7 +34,7 @@ class AdminIntegrationTest extends IntegrationTest {
     @DisplayName("El admin crea, edita y desactiva pistas")
     void courtLifecycle() throws Exception {
         String json = postJson("/api/admin/courts", admin, """
-                {"name":"Pista 5","description":"Nueva","indoor":false,"price":20,"peakPrice":28}
+                {"name":"Pista 9","description":"Nueva","indoor":false,"price":20,"peakPrice":28}
                 """)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.active").value(true))
@@ -42,25 +42,25 @@ class AdminIntegrationTest extends IntegrationTest {
         long id = Long.parseLong(json.replaceAll("^\\{\"id\":(\\d+).*$", "$1").trim());
 
         postJson("/api/admin/courts", admin, """
-                {"name":"pista 5","indoor":true,"price":20,"peakPrice":28}
+                {"name":"pista 9","indoor":true,"price":20,"peakPrice":28}
                 """)
                 .andExpect(status().isConflict());
 
         mvc.perform(put("/api/admin/courts/" + id).header("Authorization", "Bearer " + admin)
                         .contentType("application/json")
                         .content("""
-                                {"name":"Pista 5 Pro","indoor":true,"price":22,"peakPrice":30}
+                                {"name":"Pista 9 Pro","indoor":true,"price":22,"peakPrice":30}
                                 """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Pista 5 Pro"));
+                .andExpect(jsonPath("$.name").value("Pista 9 Pro"));
 
-        getWithToken("/api/courts", null).andExpect(jsonPath("$", hasSize(5)));
+        getWithToken("/api/courts", null).andExpect(jsonPath("$", hasSize(9)));
 
         mvc.perform(delete("/api/admin/courts/" + id).header("Authorization", "Bearer " + admin))
                 .andExpect(status().isNoContent());
 
-        getWithToken("/api/courts", null).andExpect(jsonPath("$", hasSize(4)));
-        getWithToken("/api/admin/courts", admin).andExpect(jsonPath("$", hasSize(5)));
+        getWithToken("/api/courts", null).andExpect(jsonPath("$", hasSize(8)));
+        getWithToken("/api/admin/courts", admin).andExpect(jsonPath("$", hasSize(9)));
         getWithToken("/api/courts/" + id, null).andExpect(status().isNotFound());
     }
 
@@ -78,12 +78,13 @@ class AdminIntegrationTest extends IntegrationTest {
         getWithToken("/api/admin/stats?from=2026-06-10&to=2026-06-10", admin)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.confirmedBookings").value(2))
-                .andExpect(jsonPath("$.revenue").value(50.00))
-                .andExpect(jsonPath("$.averageTicket").value(25.00))
-                // 2 reservas de 4 pistas x 10 turnos
-                .andExpect(jsonPath("$.occupancyRate").value(0.05))
+                // Todas las pistas cuestan lo mismo: 32 € en hora punta + 24 € a las 11:00
+                .andExpect(jsonPath("$.revenue").value(56.00))
+                .andExpect(jsonPath("$.averageTicket").value(28.00))
+                // 2 reservas de 8 pistas x 10 turnos
+                .andExpect(jsonPath("$.occupancyRate").value(0.025))
                 .andExpect(jsonPath("$.byDay", hasSize(1)))
-                .andExpect(jsonPath("$.byCourt", hasSize(4)))
+                .andExpect(jsonPath("$.byCourt", hasSize(8)))
                 .andExpect(jsonPath("$.byHour", hasSize(10)));
 
         getWithToken("/api/admin/bookings?from=2026-06-10&to=2026-06-10", admin)

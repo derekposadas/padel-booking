@@ -54,7 +54,7 @@ Cambia estas contraseñas con las variables de entorno de [`.env.example`](../.e
 Los tests no necesitan PostgreSQL ni Docker: usan una base de datos H2 en memoria y un reloj fijo, así que dan el mismo resultado cualquier día.
 
 - **Unitarios**: horario y precios del club (`ClubScheduleTest`), tokens JWT (`JwtServiceTest`) y estadísticas con repositorios simulados con Mockito (`StatsServiceTest`).
-- **Integración**: la API completa con MockMvc, incluida la seguridad: registro y login, reservas y sus reglas, cancelaciones, permisos y panel de administración.
+- **Integración**: la API completa con MockMvc, incluida la seguridad: registro y login, reservas y sus reglas, cancelaciones, permisos, panel de administración y tienda (catálogo, compras y stock).
 
 ## Estructura
 
@@ -70,6 +70,7 @@ src/main/java/com/derekposadas/padelbooking/
 ├── config/        Propiedades, reloj, OpenAPI y datos iniciales
 ├── court/         Pistas
 ├── security/      JWT y configuración de Spring Security
+├── shop/          Tienda: catálogo, compras y stock
 ├── stats/         Estadísticas para el panel
 └── user/          Usuarios
 ```

@@ -37,7 +37,7 @@ class BookingIntegrationTest extends IntegrationTest {
         getWithToken("/api/availability?date=" + TODAY, null)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bookable").value(true))
-                .andExpect(jsonPath("$.courts", hasSize(4)))
+                .andExpect(jsonPath("$.courts", hasSize(8)))
                 .andExpect(jsonPath("$.courts[0].slots", hasSize(10)))
                 .andExpect(jsonPath("$.courts[0].slots[0].start").value("08:00"))
                 .andExpect(jsonPath("$.courts[0].slots[0].available").value(false))
