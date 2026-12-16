@@ -10,8 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Tienda del club con el catálogo de la migración V6: el producto 1 es la "Pala Control Pro"
- * (119,90 €, 12 unidades) y el 4, el "Bote de 3 pelotas" (6,50 €, 60 unidades).
+ * Tienda del club con el catálogo de las migraciones V6 y V7. El catálogo sale ordenado: primero
+ * las palas (de más cara a más barata), luego pelotas, paleteros y accesorios.
+ * Ids usados: 4 = "Bote de 3 pelotas" (6,50 €, 60 uds.), 9 = "Adidas Metalbone 3.3" (299,95 €,
+ * 4 uds.), 12 = "Nox ML10 Pro Cup" (159,95 €, 10 uds.) y 1 = una pala genérica que ya no se vende.
  */
 class ShopIntegrationTest extends IntegrationTest {
 
@@ -27,13 +29,17 @@ class ShopIntegrationTest extends IntegrationTest {
     void catalogIsPublic() throws Exception {
         getWithToken("/api/shop/products", null)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(7)))
-                .andExpect(jsonPath("$[0].name").value("Pala Control Pro"))
+                .andExpect(jsonPath("$", hasSize(10)))
+                .andExpect(jsonPath("$[0].name").value("Adidas Metalbone 3.3"))
+                .andExpect(jsonPath("$[0].brand").value("Adidas"))
                 .andExpect(jsonPath("$[0].category").value("PALA"))
                 .andExpect(jsonPath("$[0].model").value("PADDLE"))
-                .andExpect(jsonPath("$[0].variant").value("ROUND"))
-                .andExpect(jsonPath("$[0].price").value(119.90))
-                .andExpect(jsonPath("$[0].stock").value(12));
+                .andExpect(jsonPath("$[0].variant").value("DIAMOND"))
+                .andExpect(jsonPath("$[0].accent").value("#e5302d"))
+                .andExpect(jsonPath("$[0].price").value(299.95))
+                .andExpect(jsonPath("$[5].name").value("Babolat Contact"))
+                .andExpect(jsonPath("$[6].category").value("PELOTAS"))
+                .andExpect(jsonPath("$[9].category").value("ACCESORIO"));
     }
 
     @Test
@@ -49,23 +55,24 @@ class ShopIntegrationTest extends IntegrationTest {
     void buyDiscountsStock() throws Exception {
         // Dos líneas del mismo producto se juntan en una
         postJson("/api/shop/orders", player, """
-                {"items":[{"productId":1,"quantity":1},{"productId":4,"quantity":2},{"productId":4,"quantity":1}]}
+                {"items":[{"productId":12,"quantity":1},{"productId":4,"quantity":2},{"productId":4,"quantity":1}]}
                 """)
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.total").value(139.40))
+                .andExpect(jsonPath("$.total").value(179.45))
                 .andExpect(jsonPath("$.items", hasSize(2)))
-                .andExpect(jsonPath("$.items[0].productName").value("Pala Control Pro"))
+                .andExpect(jsonPath("$.items[0].productName").value("Nox ML10 Pro Cup"))
                 .andExpect(jsonPath("$.items[1].quantity").value(3))
                 .andExpect(jsonPath("$.items[1].subtotal").value(19.50));
 
         getWithToken("/api/shop/products", null)
-                .andExpect(jsonPath("$[0].stock").value(11))
-                .andExpect(jsonPath("$[3].stock").value(57));
+                .andExpect(jsonPath("$[4].name").value("Nox ML10 Pro Cup"))
+                .andExpect(jsonPath("$[4].stock").value(9))
+                .andExpect(jsonPath("$[6].stock").value(57));
 
         getWithToken("/api/shop/orders/me", player)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].total").value(139.40));
+                .andExpect(jsonPath("$[0].total").value(179.45));
 
         String other = registerPlayer("otro@test.com");
         getWithToken("/api/shop/orders/me", other).andExpect(jsonPath("$", hasSize(0)));
@@ -74,16 +81,16 @@ class ShopIntegrationTest extends IntegrationTest {
     @Test
     @DisplayName("No se puede comprar más de lo que queda en stock, y entonces no se vende nada")
     void cannotBuyMoreThanStock() throws Exception {
-        // La Pala Potencia X (id 3) tiene 5 unidades
+        // La Adidas Metalbone 3.3 (id 9) tiene 4 unidades
         postJson("/api/shop/orders", player, """
-                {"items":[{"productId":4,"quantity":1},{"productId":3,"quantity":6}]}
+                {"items":[{"productId":4,"quantity":1},{"productId":9,"quantity":5}]}
                 """)
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.detail").value("Solo quedan 5 unidades de «Pala Potencia X»"));
+                .andExpect(jsonPath("$.detail").value("Solo quedan 4 unidades de «Adidas Metalbone 3.3»"));
 
         getWithToken("/api/shop/products", null)
-                .andExpect(jsonPath("$[2].stock").value(5))
-                .andExpect(jsonPath("$[3].stock").value(60));
+                .andExpect(jsonPath("$[0].stock").value(4))
+                .andExpect(jsonPath("$[6].stock").value(60));
     }
 
     @Test
@@ -100,6 +107,10 @@ class ShopIntegrationTest extends IntegrationTest {
                 """).andExpect(status().isUnprocessableContent());
         postJson("/api/shop/orders", player, """
                 {"items":[{"productId":999,"quantity":1}]}
+                """).andExpect(status().isNotFound());
+        // Las palas genéricas antiguas ya no se venden
+        postJson("/api/shop/orders", player, """
+                {"items":[{"productId":1,"quantity":1}]}
                 """).andExpect(status().isNotFound());
     }
 }

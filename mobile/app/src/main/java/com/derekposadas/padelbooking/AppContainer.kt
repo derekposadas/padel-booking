@@ -7,6 +7,8 @@ import com.derekposadas.padelbooking.data.repository.AuthRepository
 import com.derekposadas.padelbooking.data.repository.BookingRepository
 import com.derekposadas.padelbooking.data.repository.DefaultAuthRepository
 import com.derekposadas.padelbooking.data.repository.DefaultBookingRepository
+import com.derekposadas.padelbooking.data.repository.DefaultShopRepository
+import com.derekposadas.padelbooking.data.repository.ShopRepository
 import com.derekposadas.padelbooking.data.session.SessionStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -56,4 +58,5 @@ class AppContainer(context: Context) {
 
     val authRepository: AuthRepository = DefaultAuthRepository(api, sessionStore)
     val bookingRepository: BookingRepository = DefaultBookingRepository(api)
+    val shopRepository: ShopRepository = DefaultShopRepository(api)
 }

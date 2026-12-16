@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,9 +39,18 @@ public class ShopService {
         this.clock = clock;
     }
 
+    /** Primero las palas (de más cara a más barata), luego pelotas, paleteros y accesorios. */
+    private static final Comparator<Product> CATALOG_ORDER = Comparator
+            .comparing((Product p) -> p.getCategory().ordinal())
+            .thenComparing(Product::getPrice, Comparator.reverseOrder())
+            .thenComparing(Product::getId);
+
     @Transactional(readOnly = true)
     public List<ProductResponse> catalog() {
-        return productRepository.findByActiveTrueOrderByIdAsc().stream().map(ProductResponse::from).toList();
+        return productRepository.findByActiveTrueOrderByIdAsc().stream()
+                .sorted(CATALOG_ORDER)
+                .map(ProductResponse::from)
+                .toList();
     }
 
     public OrderResponse buy(AuthUser authUser, CreateOrderRequest request) {

@@ -22,6 +22,8 @@ import com.derekposadas.padelbooking.ui.book.BookScreen
 import com.derekposadas.padelbooking.ui.book.BookViewModel
 import com.derekposadas.padelbooking.ui.bookings.MyBookingsScreen
 import com.derekposadas.padelbooking.ui.bookings.MyBookingsViewModel
+import com.derekposadas.padelbooking.ui.shop.ShopScreen
+import com.derekposadas.padelbooking.ui.shop.ShopViewModel
 import com.derekposadas.padelbooking.ui.theme.PadelTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -71,6 +73,18 @@ class ScreenshotTest {
             onBook = {},
             factory = viewModelFactory { initializer { MyBookingsViewModel(bookings) } },
         )
+    }
+
+    @Test
+    fun tienda() = capture("tienda_oscuro", dark = true) {
+        ShopScreen(userId = 1, snackbar = SnackbarHostState(), viewModel = ShopViewModel(FakeShopRepository()))
+    }
+
+    @Test
+    fun tiendaClaro() = capture("tienda_claro", dark = false) {
+        val shop = ShopViewModel(FakeShopRepository())
+        shop.add(FakeShopRepository().control)
+        ShopScreen(userId = 1, snackbar = SnackbarHostState(), viewModel = shop)
     }
 
     @Test

@@ -7,7 +7,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/api'
 import type { Product, ProductCategory } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
-import { ErrorState, Spinner } from '../components/Feedback'
+import { Spinner } from '../components/Feedback'
 import { useToast } from '../components/Toast'
 import { formatMoney } from '../lib/format'
 import { hasWebGL } from '../lib/webgl'
@@ -23,13 +23,22 @@ const CATEGORY_LABELS: Record<ProductCategory, string> = {
   ACCESORIO: 'Accesorio',
 }
 
-const specOf = (p: Product): ModelSpec => ({ model: p.model, color: p.color, variant: p.variant })
+const specOf = (p: Product): ModelSpec => ({
+  model: p.model,
+  color: p.color,
+  accent: p.accent,
+  variant: p.variant,
+  brand: p.brand,
+  name: p.name,
+})
 
 export function ShopView() {
   const products = useQuery({ queryKey: ['shop-products'], queryFn: api.shop.products })
 
   if (products.isPending) return <Spinner label="Abriendo la tienda" />
-  if (products.isError) return <ErrorState error={products.error} onRetry={() => products.refetch()} />
+  // El catálogo es público: si no carga (servidor dormido, actualizándose…) se dice sin más,
+  // nunca con mensajes de sesión. El aviso de iniciar sesión solo está en el botón de comprar.
+  if (products.isError) return <ShopUnavailable onRetry={() => products.refetch()} />
   if (products.data.length === 0) return <p className="muted">La tienda no tiene productos ahora mismo.</p>
   return <Shop products={products.data} />
 }
@@ -58,7 +67,10 @@ function Shop({ products }: { products: Product[] }) {
           <span className="shop-stage-hint">Arrastra para girar · rueda para acercar</span>
         </div>
         <div className="shop-details">
-          <span className="badge badge-neutral">{CATEGORY_LABELS[selected.category]}</span>
+          <span className="badge badge-neutral">
+            {CATEGORY_LABELS[selected.category]}
+            {selected.brand && selected.category === 'PALA' && ` · ${selected.brand}`}
+          </span>
           <h2>{selected.name}</h2>
           {selected.description && <p className="muted">{selected.description}</p>}
           <div className="shop-buy-row">
@@ -210,6 +222,19 @@ function MyOrders() {
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+function ShopUnavailable({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="state" role="status">
+      <Store size={24} className="muted" />
+      <p className="state-title">La tienda no se ha podido cargar</p>
+      <p className="muted">Puede que el servidor se esté despertando. Vuelve a intentarlo en unos segundos.</p>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={onRetry}>
+        Reintentar
+      </button>
     </div>
   )
 }

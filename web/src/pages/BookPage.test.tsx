@@ -71,7 +71,7 @@ const availability: DayAvailability = {
 }
 
 const products = [
-  { id: 1, name: 'Pala Control Pro', category: 'PALA', description: 'Redonda', price: 119.9, stock: 12, model: 'PADDLE', color: '#2463c2', variant: 'ROUND' },
+  { id: 1, name: 'Nox ML10 Pro Cup', brand: 'Nox', accent: '#c8102e', category: 'PALA', description: 'Redonda', price: 119.9, stock: 12, model: 'PADDLE', color: '#2463c2', variant: 'ROUND' },
 ]
 
 function mockApi() {
@@ -168,12 +168,27 @@ describe('BookPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: '3D tienda' }))
 
     const dialog = screen.getByRole('dialog', { name: 'Tienda del club' })
-    expect(await within(dialog).findByRole('heading', { name: 'Pala Control Pro' })).toBeInTheDocument()
+    expect(await within(dialog).findByRole('heading', { name: 'Nox ML10 Pro Cup' })).toBeInTheDocument()
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     // Al cerrarla queda la ficha de la tienda, con el botón para volver a entrar
     expect(screen.getByRole('button', { name: /Entrar en la tienda/ })).toBeInTheDocument()
+  })
+
+  it('amplía la maqueta a toda la ventana y vuelve con Escape', async () => {
+    renderPage()
+    await screen.findByTestId('club-3d')
+
+    await userEvent.click(screen.getByRole('button', { name: /Ampliar/ }))
+    expect(screen.getByRole('button', { name: /Reducir/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(document.body).toHaveClass('club-expanded')
+    // La cabecera de la página queda tapada: el panel trae su propio selector de día
+    expect(screen.getAllByRole('tablist', { name: 'Elige el día' })).toHaveLength(2)
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: /Ampliar/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(document.body).not.toHaveClass('club-expanded')
   })
 
   it('pide iniciar sesión al elegir un turno sin estar registrado', async () => {

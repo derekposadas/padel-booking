@@ -47,6 +47,13 @@ public class Product {
     @Column(length = 20)
     private String variant;
 
+    @Column(length = 40)
+    private String brand;
+
+    /** Color secundario del diseño (la web lo usa para dibujar la pala, el paletero…). */
+    @Column(length = 7)
+    private String accent;
+
     @Column(nullable = false)
     private boolean active;
 
@@ -106,6 +113,14 @@ public class Product {
 
     public String getVariant() {
         return variant;
+    }
+
+    public String getBrand() {
+        return brand;
+    }
+
+    public String getAccent() {
+        return accent;
     }
 
     public boolean isActive() {

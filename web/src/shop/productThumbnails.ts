@@ -3,12 +3,12 @@
 // WebGL por tarjeta (los navegadores solo permiten unos pocos a la vez).
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { buildProductModel, disposeModel, type ModelSpec } from './productModels'
+import { disposeModel, framedProductModel, type ModelSpec } from './productModels'
 
 const SIZE = 256
 const cache = new Map<string, string>()
 
-const keyOf = (spec: ModelSpec) => `${spec.model}-${spec.color}-${spec.variant ?? ''}`
+const keyOf = (spec: ModelSpec) => [spec.model, spec.color, spec.accent, spec.variant, spec.brand, spec.name].join('|')
 
 /** Devuelve una imagen (data URL) de cada modelo. Si no hay WebGL, devuelve un mapa vacío. */
 export function renderThumbnails(specs: ModelSpec[]): Map<string, string> {
@@ -37,7 +37,7 @@ export function renderThumbnails(specs: ModelSpec[]): Map<string, string> {
     camera.lookAt(0, 0, 0)
 
     for (const spec of pending) {
-      const model = buildProductModel(spec)
+      const model = framedProductModel(spec)
       model.rotation.y = -0.5
       scene.add(model)
       renderer.render(scene, camera)

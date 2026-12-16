@@ -1,6 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BrickWall, Coffee, ConciergeBell, Flame, MapPin, Maximize2, Move3d, Shirt, ShoppingBag, Sun, Warehouse } from 'lucide-react'
-import { type ReactNode, useMemo, useState } from 'react'
+import {
+  BrickWall,
+  Coffee,
+  ConciergeBell,
+  Eye,
+  Flame,
+  MapPin,
+  Maximize,
+  Minimize,
+  Move3d,
+  Shirt,
+  ShoppingBag,
+  Sun,
+  Warehouse,
+} from 'lucide-react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../api/api'
 import type { Court, Slot } from '../api/types'
@@ -32,6 +46,8 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
   const [courtId, setCourtId] = useState<number | null>(null)
   const [zone, setZone] = useState<ZoneId | null>(null)
   const [shopOpen, setShopOpen] = useState(false)
+  // Vista ampliada: la maqueta y el panel ocupan toda la ventana bajo la cabecera
+  const [expanded, setExpanded] = useState(false)
   const [overviewKey, setOverviewKey] = useState(0)
   const [showWalls, setShowWalls] = useState(readWallsPreference)
   const [selected, setSelected] = useState<{ court: Court; slot: Slot } | null>(null)
@@ -50,6 +66,20 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
   )
   const freeSlots = sceneCourts.reduce((sum, c) => sum + c.freeSlots, 0)
   const current = courts.find((c) => c.court.id === courtId) ?? null
+
+  useEffect(() => {
+    if (!expanded) return
+    const onKey = (event: KeyboardEvent) => {
+      // Escape cierra antes cualquier ventana abierta (la tienda, confirmar reserva)
+      if (event.key === 'Escape' && !document.querySelector('[role="dialog"]')) setExpanded(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.body.classList.add('club-expanded')
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.classList.remove('club-expanded')
+    }
+  }, [expanded])
 
   const showOverview = () => {
     setCourtId(null)
@@ -80,7 +110,7 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
 
       {availability.isError && <ErrorState error={availability.error} onRetry={() => availability.refetch()} />}
 
-      <div className="club-layout">
+      <div className={`club-layout ${expanded ? 'is-expanded' : ''}`}>
         <div className="club-stage">
           {availability.isPending ? (
             <Spinner label="Abriendo el club" />
@@ -98,7 +128,7 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
           <div className="club-toolbar">
             {(courtId !== null || zone !== null) && (
               <button type="button" className="btn btn-ghost btn-sm" onClick={showOverview}>
-                <Maximize2 size={14} /> Ver todo el club
+                <Eye size={14} /> Ver todo el club
               </button>
             )}
             <button
@@ -112,6 +142,15 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
             >
               <BrickWall size={14} /> {showWalls ? 'Ocultar paredes' : 'Mostrar paredes'}
             </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm club-expand"
+              aria-pressed={expanded}
+              onClick={() => setExpanded(!expanded)}
+              title={expanded ? 'Volver a la vista normal (Esc)' : 'Ver la maqueta en toda la ventana'}
+            >
+              {expanded ? <Minimize size={14} /> : <Maximize size={14} />} {expanded ? 'Reducir' : 'Ampliar'}
+            </button>
           </div>
           <p className="club-hint">
             <Move3d size={14} /> Arrastra para girar · rueda o pellizca para acercar
@@ -119,6 +158,8 @@ function BookingBoard({ today, maxDaysAhead }: { today: string; maxDaysAhead: nu
         </div>
 
         <aside className="club-panel">
+          {/* En la vista ampliada no se ve la cabecera de la página: el día se elige aquí */}
+          {expanded && <DateStrip today={today} days={maxDaysAhead} value={date} onChange={setDate} />}
           <div className="court-picker" role="group" aria-label="Pistas del club">
             {sceneCourts.map((c) => (
               <button

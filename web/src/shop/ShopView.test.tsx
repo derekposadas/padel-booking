@@ -9,9 +9,9 @@ import { ToastProvider } from '../components/Toast'
 import { ShopView } from './ShopView'
 
 const catalog: Product[] = [
-  { id: 1, name: 'Pala Control Pro', category: 'PALA', description: 'Pala redonda de control.', price: 119.9, stock: 12, model: 'PADDLE', color: '#2463c2', variant: 'ROUND' },
-  { id: 4, name: 'Bote de 3 pelotas', category: 'PELOTAS', description: 'Pelotas oficiales.', price: 6.5, stock: 2, model: 'BALLS', color: '#e4f04a', variant: null },
-  { id: 5, name: 'Paletero del club', category: 'PALETERO', description: null, price: 59.9, stock: 0, model: 'BAG', color: '#15181d', variant: null },
+  { id: 1, name: 'Nox ML10 Pro Cup', brand: 'Nox', accent: '#c8102e', category: 'PALA', description: 'Pala redonda de control.', price: 119.9, stock: 12, model: 'PADDLE', color: '#2463c2', variant: 'ROUND' },
+  { id: 4, name: 'Bote de 3 pelotas', brand: null, accent: null, category: 'PELOTAS', description: 'Pelotas oficiales.', price: 6.5, stock: 2, model: 'BALLS', color: '#e4f04a', variant: null },
+  { id: 5, name: 'Paletero del club', brand: null, accent: null, category: 'PALETERO', description: null, price: 59.9, stock: 0, model: 'BAG', color: '#15181d', variant: null },
 ]
 
 const player: User = { id: 7, fullName: 'Ana Jugadora', email: 'ana@test.com', phone: null, role: 'PLAYER', createdAt: '2026-06-01T10:00:00Z' }
@@ -53,10 +53,21 @@ describe('ShopView', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
+  it('si el catálogo no carga no habla de iniciar sesión', async () => {
+    // Por ejemplo, una API antigua sin tienda contesta 401 "Necesitas iniciar sesión…"
+    fetchMock.mockImplementationOnce(async () =>
+      new Response(JSON.stringify({ title: 'No autenticado', detail: 'Necesitas iniciar sesión para acceder a este recurso' }), { status: 401 }),
+    )
+    renderShop()
+
+    expect(await screen.findByText('La tienda no se ha podido cargar')).toBeInTheDocument()
+    expect(screen.queryByText(/iniciar sesión/i)).not.toBeInTheDocument()
+  })
+
   it('enseña el catálogo y el detalle del producto elegido', async () => {
     renderShop()
 
-    expect(await screen.findByRole('heading', { name: 'Pala Control Pro' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Nox ML10 Pro Cup' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Bote de 3 pelotas/ }))
     expect(screen.getByRole('heading', { name: 'Bote de 3 pelotas' })).toBeInTheDocument()
     expect(screen.getByText('¡Quedan 2!')).toBeInTheDocument()

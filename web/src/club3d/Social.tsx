@@ -3,11 +3,11 @@
 // de los vestuarios y los cerramientos de la cafetería se pueden ocultar.
 import { useMemo } from 'react'
 import { furniture } from './furniture'
-import { unitBox } from './geometries'
 import { Instances, type Placement } from './Instances'
 import type { Box, ClubLayout } from './layout'
 import { COLORS, materials } from './materials'
 import { Floor, Partition, Plant, Sign } from './pieces'
+import { restroomTexture, tileTexture } from './textures'
 
 export function Social({ layout, showWalls }: { layout: ClubLayout; showWalls: boolean }) {
   return (
@@ -84,40 +84,40 @@ function ChangingRooms({ box, showWalls }: { box: Box; showWalls: boolean }) {
   const midX = (box.minX + box.maxX) / 2
   const doorWidth = 1.2
   const rooms = [
-    { name: 'VESTUARIO · HOMBRES', from: box.minX, to: midX },
-    { name: 'VESTUARIO · MUJERES', from: midX, to: box.maxX },
+    { name: 'hombres', kind: 'men' as const, from: box.minX, to: midX },
+    { name: 'mujeres', kind: 'women' as const, from: midX, to: box.maxX },
   ]
 
   const furnitureItems = useMemo(() => {
     const lockers: Placement[] = []
     const benches: Placement[] = []
-    const trays: Placement[] = []
-    const showerHeads: Placement[] = []
+    const showers: { x: number; side: number }[] = []
     for (const room of rooms) {
       const doorX = (room.from + room.to) / 2
-      lockers.push({ position: [doorX, 0, box.maxZ - 0.6], rotation: [0, Math.PI, 0] })
-      benches.push({ position: [doorX, 0, (box.minZ + box.maxZ) / 2 + 0.6] })
-      for (const sx of [room.from + 1.1, room.to - 1.1]) {
-        trays.push({ position: [sx, 0.03, box.minZ + 1.4], scale: [1.4, 0.06, 1.4] })
-        showerHeads.push({ position: [sx, 2.1, box.minZ + 0.8], scale: [0.25, 0.05, 0.25] })
-      }
+      // Taquillas a los lados de la puerta (contra el frente) y duchas al fondo, que es lo que se
+      // ve desde el pasillo por encima de los tabiques
+      for (const lx of [room.from + 1.6, room.to - 1.6]) lockers.push({ position: [lx, 0, box.minZ + 0.4] })
+      benches.push({ position: [doorX, 0, (box.minZ + box.maxZ) / 2 - 0.4] })
+      // La ducha está girada media vuelta: el lado local +x queda hacia room.from
+      showers.push({ x: room.from + 1.05, side: -1 }, { x: room.to - 1.05, side: 1 })
     }
-    return { lockers, benches, trays, showerHeads }
+    return { lockers, benches, showers }
     // rooms se deriva de box
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [box.minX, box.maxX, box.minZ, box.maxZ])
 
-  const lockerCount = Math.max(4, Math.floor((midX - box.minX - 1.4) / 0.4))
+  const lockerCount = Math.max(3, Math.floor((midX - box.minX - 2.4) / 2 / 0.4))
 
   return (
     <group>
       <Floor box={box} color="#a9bccb" y={0.006} roughness={0.35} />
       <Instances geometry={furniture.lockers(lockerCount)} material={materials.tinted()} items={furnitureItems.lockers.map((l) => ({ ...l, color: '#2463c2' }))} castShadow />
       <Instances geometry={furniture.bench(midX - box.minX - 2)} material={materials.wood()} items={furnitureItems.benches} castShadow />
-      <Instances geometry={unitBox} material={materials.plaster()} items={furnitureItems.trays} receiveShadow />
-      <Instances geometry={unitBox} material={materials.steel()} items={furnitureItems.showerHeads} />
+      {furnitureItems.showers.map((s) => (
+        <Shower key={s.x} x={s.x} z={box.maxZ} side={s.side} />
+      ))}
       {rooms.map((room) => (
-        <Sign key={room.name} text={room.name} position={[(room.from + room.to) / 2, 3.4, box.minZ]} width={3.6} height={0.5} bg="#1c2027" />
+        <RestroomSign key={room.name} kind={room.kind} position={[(room.from + room.to) / 2, 3.55, box.minZ]} />
       ))}
       {showWalls && (
         <group>
@@ -136,6 +136,87 @@ function ChangingRooms({ box, showWalls }: { box: Box; showWalls: boolean }) {
           })}
         </group>
       )}
+    </group>
+  )
+}
+
+/** Placa con el pictograma de hombre o de mujer, visible por las dos caras. */
+function RestroomSign({ kind, position }: { kind: 'men' | 'women'; position: [number, number, number] }) {
+  const texture = restroomTexture(kind)
+  return (
+    <group position={position}>
+      {[0, Math.PI].map((r) => (
+        <mesh key={r} rotation-y={r} position-z={r ? -0.02 : 0.02}>
+          <planeGeometry args={[0.9, 0.9]} />
+          <meshBasicMaterial map={texture} toneMapped={false} />
+        </mesh>
+      ))}
+      <mesh>
+        <boxGeometry args={[0.94, 0.94, 0.03]} />
+        <meshStandardMaterial color="#d9dde3" roughness={0.6} />
+      </mesh>
+    </group>
+  )
+}
+
+const SHOWER_WIDTH = 1.1
+const SHOWER_DEPTH = 1.1
+
+/**
+ * Ducha: pared alicatada, plato con desagüe, columna cromada con rociador de lluvia y grifo,
+ * repisa y mampara de cristal. Va pegada al fondo del vestuario (z), mirando hacia dentro (−z).
+ */
+function Shower({ x, z, side }: { x: number; z: number; side: number }) {
+  const tiles = useMemo(() => {
+    const map = tileTexture().clone()
+    map.repeat.set(SHOWER_WIDTH / 0.15, 2.2 / 0.15)
+    map.needsUpdate = true
+    return map
+  }, [])
+  const chrome = materials.chrome()
+  // Girada media vuelta: su "delante" (+z local) mira hacia la puerta del vestuario
+  return (
+    <group position={[x, 0, z - 0.08]} rotation-y={Math.PI}>
+      {/* Pared alicatada */}
+      <mesh position={[0, 1.1, 0.01]} receiveShadow>
+        <planeGeometry args={[SHOWER_WIDTH, 2.2]} />
+        <meshStandardMaterial map={tiles} roughness={0.25} />
+      </mesh>
+      {/* Plato con desagüe */}
+      <mesh position={[0, 0.04, SHOWER_DEPTH / 2]} receiveShadow>
+        <boxGeometry args={[SHOWER_WIDTH, 0.08, SHOWER_DEPTH]} />
+        <meshStandardMaterial color="#f7f8fa" roughness={0.2} />
+      </mesh>
+      <mesh position={[0, 0.082, SHOWER_DEPTH / 2]} rotation-x={-Math.PI / 2} material={chrome}>
+        <circleGeometry args={[0.05, 20]} />
+      </mesh>
+      {/* Columna, brazo y rociador de lluvia */}
+      <mesh position={[0, 1.15, 0.05]} material={chrome}>
+        <cylinderGeometry args={[0.014, 0.014, 2.1, 12]} />
+      </mesh>
+      <mesh position={[0, 2.2, 0.2]} rotation-x={Math.PI / 2} material={chrome}>
+        <cylinderGeometry args={[0.012, 0.012, 0.32, 10]} />
+      </mesh>
+      <mesh position={[0, 2.17, 0.36]} material={chrome}>
+        <cylinderGeometry args={[0.13, 0.13, 0.025, 28]} />
+      </mesh>
+      {/* Grifo mezclador y repisa */}
+      <mesh position={[0, 1.05, 0.08]} material={chrome}>
+        <boxGeometry args={[0.22, 0.06, 0.07]} />
+      </mesh>
+      <mesh position={[0.09, 1.1, 0.12]} rotation-x={0.4} material={chrome}>
+        <boxGeometry args={[0.02, 0.02, 0.1]} />
+      </mesh>
+      <mesh position={[-0.35, 1.35, 0.07]} material={chrome}>
+        <boxGeometry args={[0.3, 0.02, 0.12]} />
+      </mesh>
+      {/* Mampara de cristal en el lado de la puerta */}
+      <mesh position={[(side * SHOWER_WIDTH) / 2, 1.05, SHOWER_DEPTH / 2]} rotation-y={Math.PI / 2} material={materials.glass()}>
+        <boxGeometry args={[SHOWER_DEPTH, 1.9, 0.02]} />
+      </mesh>
+      <mesh position={[(side * SHOWER_WIDTH) / 2, 2.0, SHOWER_DEPTH / 2]} material={chrome}>
+        <boxGeometry args={[0.03, 0.03, SHOWER_DEPTH]} />
+      </mesh>
     </group>
   )
 }

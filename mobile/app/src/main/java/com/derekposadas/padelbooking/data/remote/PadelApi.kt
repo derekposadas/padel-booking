@@ -28,4 +28,13 @@ interface PadelApi {
 
     @POST("api/bookings/{id}/cancel")
     suspend fun cancelBooking(@Path("id") id: Long): BookingDto
+
+    @GET("api/shop/products")
+    suspend fun products(): List<ProductDto>
+
+    @POST("api/shop/orders")
+    suspend fun buy(@Body request: CreateOrderRequest): OrderDto
+
+    @GET("api/shop/orders/me")
+    suspend fun myOrders(): List<OrderDto>
 }
