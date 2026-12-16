@@ -6,6 +6,7 @@ import com.derekposadas.padelbooking.ui.book.BookEvent
 import com.derekposadas.padelbooking.ui.book.BookViewModel
 import com.derekposadas.padelbooking.ui.book.CourtFilter
 import com.derekposadas.padelbooking.ui.book.filtered
+import com.derekposadas.padelbooking.ui.book.hasIndoorAndOutdoor
 import com.derekposadas.padelbooking.ui.common.LoadState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -54,6 +55,17 @@ class BookViewModelTest {
         assertEquals(listOf("Pista 1"), day.filtered(CourtFilter.INDOOR).map { it.court.name })
         assertEquals(listOf("Pista 3"), day.filtered(CourtFilter.OUTDOOR).map { it.court.name })
         assertEquals(2, day.filtered(CourtFilter.ALL).size)
+    }
+
+    @Test
+    fun `si todas las pistas son cubiertas el filtro no oculta ninguna`() {
+        val vm = viewModel()
+        val mixed = (vm.state.value.availability as LoadState.Success).data
+        val allIndoor = mixed.copy(courts = mixed.courts.map { it.copy(court = it.court.copy(indoor = true)) })
+
+        assertEquals(false, allIndoor.hasIndoorAndOutdoor)
+        assertEquals(2, allIndoor.filtered(CourtFilter.OUTDOOR).size)
+        assertEquals(true, mixed.hasIndoorAndOutdoor)
     }
 
     @Test

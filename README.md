@@ -10,7 +10,7 @@ Sistema completo de reservas para un club de pádel: **API REST**, **web** y **a
 
 Cuentas de prueba: jugador `jugador@padelbooking.local` / `jugador1234` y club `admin@padelbooking.local` / `padel-booking`. La primera carga puede tardar un minuto mientras la API se despierta.
 
-Los jugadores consultan los turnos libres y reservan pista desde la web o el móvil. En la web, la reserva se hace sobre una **maqueta 3D del club**: una nave industrial con las pistas cubiertas y, fuera, las exteriores y la cafetería. Se pulsa una pista, aparecen sus horas libres y se reserva. El club gestiona pistas y reservas, y consulta la ocupación y los ingresos desde su panel.
+Los jugadores consultan los turnos libres y reservan pista desde la web o el móvil. En la web, la reserva se hace sobre una **maqueta 3D del club**: una nave industrial con las cuatro pistas cubiertas, la entrada, la recepción, los vestuarios y la cafetería. Se pulsa una pista, aparecen sus horas libres y se reserva. El club gestiona pistas y reservas, y consulta la ocupación y los ingresos desde su panel.
 
 ![Panel del club](docs/capturas/web_panel.png)
 

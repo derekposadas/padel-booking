@@ -2,6 +2,7 @@
 // malla metálica, postes y, en las exteriores, torres de iluminación.
 import type { ThreeEvent } from '@react-three/fiber'
 import { useMemo, useState } from 'react'
+import { furniture } from './furniture'
 import { COURT } from './layout'
 import { COLORS, materials } from './materials'
 import { signTexture } from './textures'
@@ -57,8 +58,11 @@ function buildPosts() {
   const posts: { x: number; z: number; height: number }[] = []
   for (const s of [-1, 1]) {
     for (let z = -HALF_L; z <= HALF_L; z += 2) {
+      // En z = ±2 están las puertas: allí van los marcos (ver DOORS)
+      if (Math.abs(z) === 2) continue
       posts.push({ x: s * HALF_W, z, height: Math.abs(z) === HALF_L ? 4 : 3 })
     }
+    for (const z of [-2.5, -1.5, 1.5, 2.5]) posts.push({ x: s * HALF_W, z, height: 3 })
   }
   for (const end of [-1, 1]) {
     for (const x of [-3, -1, 1, 3]) posts.push({ x, z: end * HALF_L, height: 4 })
@@ -68,6 +72,8 @@ function buildPosts() {
 
 const WALLS = buildWalls()
 const POSTS = buildPosts()
+/** Las cuatro entradas de la pista: dos por lateral, a 2 m de la red. */
+const DOORS = [-1, 1].flatMap((s) => [-2, 2].map((z) => ({ x: s * HALF_W, z, side: s })))
 
 export interface PadelCourtProps {
   name: string
@@ -174,6 +180,8 @@ export function PadelCourt({ name, x, z, indoor, freeSlots, selected, onSelect }
       {/* Contorno en el suelo: verde lima si está seleccionada, blanco al pasar por encima */}
       {(selected || hovered) && <Outline color={selected ? statusColor : '#ffffff'} strong={selected} />}
 
+      <CourtDetails selected={selected} />
+
       {!indoor && <LightTowers />}
 
     </group>
@@ -219,6 +227,59 @@ function LightTowers() {
           </group>
         )),
       )}
+    </group>
+  )
+}
+
+/**
+ * Detalles alrededor de la pista: suelo de caucho, marcos de las puertas con su felpudo,
+ * pasamanos sobre la malla y un banco a cada lado de la red para dejar las palas.
+ */
+function CourtDetails({ selected }: { selected: boolean }) {
+  return (
+    <group>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.012} receiveShadow>
+        <planeGeometry args={[COURT.width + 3.2, COURT.length + 2]} />
+        <meshStandardMaterial color="#2c333d" roughness={0.95} />
+      </mesh>
+
+      {DOORS.map((d) => (
+        <group key={`${d.x}${d.z}`} position={[d.x, 0, d.z]}>
+          {/* Dintel del marco de la puerta */}
+          <mesh position-y={2.02} material={materials.steel()}>
+            <boxGeometry args={[0.1, 0.06, 1.05]} />
+          </mesh>
+          {/* Felpudo de caucho en la entrada (lima en la pista elegida) */}
+          <mesh rotation-x={-Math.PI / 2} position={[d.side * 0.7, 0.016, 0]}>
+            <planeGeometry args={[1.2, 1]} />
+            <meshStandardMaterial color={selected ? COLORS.free : '#4a5361'} roughness={1} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Pasamanos: remate superior de laterales (3 m) y fondos (4 m) */}
+      {[-1, 1].map((s) => (
+        <mesh key={`rs${s}`} position={[s * HALF_W, 3.02, 0]} material={materials.steel()}>
+          <boxGeometry args={[0.06, 0.05, COURT.length]} />
+        </mesh>
+      ))}
+      {[-1, 1].map((end) => (
+        <mesh key={`rb${end}`} position={[0, 4.02, end * HALF_L]} material={materials.steel()}>
+          <boxGeometry args={[COURT.width, 0.05, 0.06]} />
+        </mesh>
+      ))}
+
+      {/* Bancos junto a la red, por fuera de la malla */}
+      {[-1, 1].map((s) => (
+        <mesh
+          key={`b${s}`}
+          geometry={furniture.bench(2)}
+          position={[s * (HALF_W + 0.9), 0, 0]}
+          rotation-y={Math.PI / 2}
+          material={materials.steel()}
+          castShadow
+        />
+      ))}
     </group>
   )
 }
