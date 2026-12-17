@@ -31,7 +31,7 @@ export function Shop3D({ box, showWalls }: { box: Box; showWalls: boolean }) {
     for (let row = 0; row < 2; row++) {
       for (let col = 0; col < columns; col++) {
         const x = box.minX + 1 + col * ((width - 2) / (columns - 1))
-        const y = 1.15 + row * 0.95
+        const y = 1.0 + row * 0.95
         const v = (col + row) % VARIANTS.length
         byVariant[v].push({
           position: [x, y, backZ - 0.06],
@@ -39,7 +39,8 @@ export function Shop3D({ box, showWalls }: { box: Box; showWalls: boolean }) {
           scale: [DISPLAY_SCALE, DISPLAY_SCALE, DISPLAY_SCALE],
           color: PADDLE_COLORS[(col * 2 + row) % PADDLE_COLORS.length],
         })
-        handles.push({ position: [x, y - 0.12, backZ - 0.06], scale: [0.05, 0.28, 0.05] })
+        // El cuerpo empieza en el arranque del mango: el mango va justo debajo
+        handles.push({ position: [x, y - 0.11, backZ - 0.06], scale: [0.05, 0.22, 0.05] })
       }
     }
     return { byVariant, handles }

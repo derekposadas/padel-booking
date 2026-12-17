@@ -5,6 +5,7 @@
 // Medidas reales en metros: una pala mide 45,5 cm de largo, 26 cm de ancho y 38 mm de grosor.
 import * as THREE from 'three'
 import type { ProductModel } from '../api/types'
+import { buildRealPaddle, paddleBodyGeometry, paddleDesign } from './paddles'
 
 export interface ModelSpec {
   model: ProductModel
@@ -86,201 +87,14 @@ function outlineTube(points: THREE.Vector2[], radius: number, z = 0, closed = tr
 /* Pala                                                                */
 /* ------------------------------------------------------------------ */
 
-const HEAD_WIDTH = 0.26
-const HEAD_HEIGHT = 0.29
-
-/**
- * Contorno de la cabeza de la pala según su forma: redonda (control), lágrima (polivalente) o
- * diamante (potencia). El origen está en la base de la cabeza, donde empieza el puente.
- */
-export function paddleOutline(variant: string | null): THREE.Shape {
-  const w = HEAD_WIDTH / 2
-  const h = HEAD_HEIGHT
-  const shape = new THREE.Shape()
-  shape.moveTo(-0.035, 0)
-  if (variant === 'DIAMOND') {
-    shape.bezierCurveTo(-w * 0.85, h * 0.22, -w, h * 0.55, -w * 0.92, h * 0.72)
-    shape.bezierCurveTo(-w * 0.75, h * 0.9, -w * 0.3, h, 0, h)
-    shape.bezierCurveTo(w * 0.3, h, w * 0.75, h * 0.9, w * 0.92, h * 0.72)
-    shape.bezierCurveTo(w, h * 0.55, w * 0.85, h * 0.22, 0.035, 0)
-  } else if (variant === 'TEARDROP') {
-    shape.bezierCurveTo(-w * 0.9, h * 0.15, -w, h * 0.5, -w * 0.97, h * 0.68)
-    shape.bezierCurveTo(-w * 0.9, h * 0.95, -w * 0.4, h, 0, h)
-    shape.bezierCurveTo(w * 0.4, h, w * 0.9, h * 0.95, w * 0.97, h * 0.68)
-    shape.bezierCurveTo(w, h * 0.5, w * 0.9, h * 0.15, 0.035, 0)
-  } else {
-    shape.bezierCurveTo(-w * 0.95, h * 0.05, -w, h * 0.35, -w, h * 0.55)
-    shape.bezierCurveTo(-w, h * 0.85, -w * 0.55, h, 0, h)
-    shape.bezierCurveTo(w * 0.55, h, w, h * 0.85, w, h * 0.55)
-    shape.bezierCurveTo(w, h * 0.35, w * 0.95, h * 0.05, 0.035, 0)
-  }
-  shape.closePath()
-  return shape
+/** Cuerpo de la pala (cabeza y garganta) para el expositor de la tienda en la maqueta. */
+export function paddleHeadGeometry(variant: string | null) {
+  return paddleBodyGeometry((variant ?? 'ROUND') as 'ROUND' | 'TEARDROP' | 'DIAMOND')
 }
 
-function insidePolygon(x: number, y: number, polygon: THREE.Vector2[]) {
-  let inside = false
-  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const a = polygon[i]
-    const b = polygon[j]
-    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside
-  }
-  return inside
-}
-
-/**
- * Cabeza de la pala: la perforación ocupa la zona central (como en las palas reales, el borde y
- * la parte del puente van macizos) y el puente tiene su hueco triangular.
- */
-export function paddleHeadGeometry(variant: string | null, withHoles = true) {
-  const shape = paddleOutline(variant)
-  const outline = shape.getPoints(64)
-  if (withHoles) {
-    const spacing = 0.022
-    const margin = 0.028
-    const cy = HEAD_HEIGHT * 0.6
-    let row = 0
-    for (let y = HEAD_HEIGHT * 0.3; y < HEAD_HEIGHT - margin; y += spacing * 0.87, row++) {
-      const offset = row % 2 ? spacing / 2 : 0
-      for (let x = -HEAD_WIDTH / 2 + offset; x < HEAD_WIDTH / 2; x += spacing) {
-        // Zona perforada: un óvalo centrado en la cara
-        const inOval = (x / (HEAD_WIDTH * 0.4)) ** 2 + ((y - cy) / (HEAD_HEIGHT * 0.36)) ** 2 < 1
-        if (!inOval) continue
-        const clear = [
-          [x - margin, y],
-          [x + margin, y],
-          [x, y - margin],
-          [x, y + margin],
-        ].every(([px, py]) => insidePolygon(px, py, outline))
-        if (!clear) continue
-        const hole = new THREE.Path()
-        hole.absarc(x, y, 0.0062, 0, Math.PI * 2, true)
-        shape.holes.push(hole)
-      }
-    }
-  }
-  const bridge = new THREE.Path()
-  bridge.moveTo(0, 0.022)
-  bridge.lineTo(-0.03, 0.075)
-  bridge.quadraticCurveTo(0, 0.094, 0.03, 0.075)
-  bridge.closePath()
-  shape.holes.push(bridge)
-
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.03,
-    bevelEnabled: true,
-    bevelThickness: 0.004,
-    bevelSize: 0.003,
-    bevelSegments: 3,
-    curveSegments: 20,
-  })
-  geometry.translate(0, 0, -0.015)
-  return geometry
-}
-
-/** Cara de la pala: color base, franjas con el color secundario, marca y modelo. */
-function paddleFaceTexture(spec: ModelSpec) {
-  const accent = spec.accent ?? LIME
-  const base = spec.color
-  return canvasTexture(1024, 1024, (ctx) => {
-    const S = 1024
-    ctx.fillStyle = base
-    ctx.fillRect(0, 0, S, S)
-    // Degradado suave para que el carbono no parezca plano
-    const shade = ctx.createLinearGradient(0, 0, S, S)
-    shade.addColorStop(0, 'rgba(255,255,255,0.10)')
-    shade.addColorStop(0.5, 'rgba(255,255,255,0)')
-    shade.addColorStop(1, 'rgba(0,0,0,0.18)')
-    ctx.fillStyle = shade
-    ctx.fillRect(0, 0, S, S)
-    // Trama de carbono muy sutil
-    ctx.strokeStyle = isLight(base) ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)'
-    ctx.lineWidth = 2
-    for (let i = -S; i < S * 2; i += 14) {
-      ctx.beginPath()
-      ctx.moveTo(i, 0)
-      ctx.lineTo(i + S, S)
-      ctx.stroke()
-    }
-    // Franjas del diseño con el color secundario
-    ctx.fillStyle = accent
-    ctx.beginPath()
-    ctx.moveTo(0, S * 0.62)
-    ctx.bezierCurveTo(S * 0.35, S * 0.5, S * 0.6, S * 0.7, S, S * 0.42)
-    ctx.lineTo(S, S * 0.5)
-    ctx.bezierCurveTo(S * 0.6, S * 0.8, S * 0.35, S * 0.6, 0, S * 0.74)
-    ctx.fill()
-    ctx.globalAlpha = 0.55
-    ctx.beginPath()
-    ctx.moveTo(0, S * 0.8)
-    ctx.bezierCurveTo(S * 0.4, S * 0.66, S * 0.65, S * 0.86, S, S * 0.6)
-    ctx.lineTo(S, S * 0.63)
-    ctx.bezierCurveTo(S * 0.65, S * 0.9, S * 0.4, S * 0.71, 0, S * 0.84)
-    ctx.fill()
-    ctx.globalAlpha = 1
-    // Marca arriba y modelo abajo
-    const ink = isLight(base) ? BLACK : '#ffffff'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillStyle = ink
-    fitText(ctx, (spec.brand ?? 'PADEL').toUpperCase(), S / 2, S * 0.2, S * 0.62, 120)
-    const model = spec.brand && spec.name.startsWith(spec.brand) ? spec.name.slice(spec.brand.length).trim() : spec.name
-    ctx.fillStyle = ink
-    fitText(ctx, model.toUpperCase(), S / 2, S * 0.92, S * 0.5, 64, 800)
-  })
-}
-
+/** Réplica de la pala (ver paddles.ts): forma, garganta, agujeros, diseño, grip y correa. */
 function buildPaddle(spec: ModelSpec) {
-  const group = new THREE.Group()
-  const accent = spec.accent ?? LIME
-
-  const headGeometry = paddleHeadGeometry(spec.variant)
-  fitUv(headGeometry)
-  const map = paddleFaceTexture(spec)
-  const face = physical({ map, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.12 })
-  const frameMaterial = physical({ color: '#16181c', roughness: 0.3, metalness: 0.3, clearcoat: 0.8 })
-  const head = new THREE.Mesh(headGeometry, [face, frameMaterial])
-  const headGroup = new THREE.Group()
-  headGroup.position.y = 0.165
-  headGroup.add(head)
-
-  // Marco tubular por todo el contorno y protector en la parte de arriba
-  const outline = paddleOutline(spec.variant).getSpacedPoints(160)
-  headGroup.add(new THREE.Mesh(outlineTube(outline, 0.0192), frameMaterial))
-  // El contorno sube por la izquierda, cruza por arriba y baja por la derecha: la parte alta es un tramo seguido
-  const top = outline.filter((p) => p.y > HEAD_HEIGHT * 0.62)
-  const protector = new THREE.Mesh(outlineTube(top, 0.0205, 0, false, 120), physical({ color: '#2a2d33', roughness: 0.55, clearcoat: 0.4 }))
-  headGroup.add(protector)
-  group.add(headGroup)
-
-  // Cuello con el color secundario, empuñadura con overgrip en espiral, tapón y cordón
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.028, 0.05, 24), frameMaterial)
-  neck.position.y = 0.142
-  group.add(neck)
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.0205, 0.0205, 0.012, 24), standard(accent, 0.4, 0.2))
-  ring.position.y = 0.112
-  group.add(ring)
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0195, 0.125, 24), standard('#f4f4f2', 0.85))
-  grip.position.y = 0.045
-  group.add(grip)
-  const helix = new THREE.CatmullRomCurve3(
-    Array.from({ length: 90 }, (_, i) => {
-      const t = i / 89
-      const angle = t * Math.PI * 2 * 7
-      return new THREE.Vector3(Math.cos(angle) * 0.0197, -0.016 + t * 0.122, Math.sin(angle) * 0.0197)
-    }),
-  )
-  group.add(new THREE.Mesh(new THREE.TubeGeometry(helix, 300, 0.0012, 5, false), standard('#c9ccd1', 0.9)))
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0225, 0.021, 0.016, 24), standard(accent, 0.35, 0.2))
-  cap.position.y = -0.024
-  group.add(cap)
-  const cord = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.0032, 8, 40), standard(BLACK, 0.7))
-  cord.position.set(0, -0.06, 0)
-  cord.scale.set(0.8, 1.2, 1)
-  group.add(cord)
-
-  group.position.y = -0.23
-  return group
+  return buildRealPaddle(paddleDesign(spec.name, spec.brand, spec.color, spec.accent, spec.variant))
 }
 
 /* ------------------------------------------------------------------ */
