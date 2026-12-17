@@ -5,6 +5,7 @@ App Android de Padel Booking, conectada a la API publicada.
 - Reservar pista: turnos libres de las ocho pistas del club, con el precio de cada turno.
 - Mis reservas: próximos partidos, historial y cancelación.
 - **Nuevo en la 1.1.0: tienda del club.** Con la sesión iniciada aparece la pestaña «Tienda»: palas (Bullpadel, Adidas, Nox, Head, Babolat), pelotas, paletero y accesorios, con buscador, filtro por categoría, carrito y compra. El pedido se paga y se recoge en recepción.
+- **Nuevo en la 1.1.1:** fotos nuevas de las palas en la tienda, sacadas de las réplicas 3D de cada modelo real (forma, garganta con corazón, perforación, diseño, grip y correa).
 
 ## Instalar
 
